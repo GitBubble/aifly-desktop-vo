@@ -1,0 +1,17 @@
+# 模型推理原始二进制结果路径，为空则不保存
+save_result_bin=""
+
+# 推理结果（类别ID、关键点等）文本文件保存路径，为空则不保存
+save_result_txt="../out/result/txt"
+
+# 模型输入图像高度（预处理resize目标值）
+img_height=640
+
+# 模型输入图像宽度（预处理resize目标值）
+img_width=640
+
+# 置信度阈值（过滤低置信度候选框，默认0.001为精度评估提供完整检测框，实际推理一般设0.25）
+conf_threshold=0.001
+
+# NMS交并比阈值（过滤重复检测框）
+nms_threshold=0.7

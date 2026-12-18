@@ -1,0 +1,272 @@
+/*
+ * Copyright (c) ModelZoo. 2025-2026. All rights reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
+#include <algorithm>
+#include <fstream>
+#include <regex>
+#include <string>
+#include <unordered_map>
+
+#include <opencv2/opencv.hpp>
+#include "PillowResize/PillowResize.hpp"
+
+#include "mdl_base.h"
+#include "log.h"
+#include "utils.h"
+#include "image_process.h"
+
+namespace Infer {
+// 通道数常量
+constexpr int RGB_CHANNEL_COUNT = 3;
+constexpr int RGBA_CHANNEL_COUNT = 4;
+// YUV420 半平面格式下 UV 数据相对 Y 数据的除数
+constexpr int YUV_HALF_DIVISOR = 2;
+// VU 交错数据中相邻 V/U 样本的步长
+constexpr int VU_INTERLEAVE_STRIDE = 2;
+// YUV 维度正则匹配结果数（完整匹配 + 宽/高两个捕获组）
+constexpr int YUV_DIMENSION_MATCH_COUNT = 3;
+// YUV 维度正则捕获组下标
+constexpr int WIDTH_GROUP_INDEX = 1;
+constexpr int HEIGHT_GROUP_INDEX = 2;
+
+static cv::Mat PillowResizeKeepRatio(const cv::Mat& img, int targetSize,
+    int32_t interpolation = PillowResize::INTERPOLATION_BILINEAR)
+{
+    if (targetSize <= 0) {
+        return img;
+    }
+    int width = img.cols;   // 图像宽度
+    int height = img.rows;  // 图像高度
+    // 检查是否已满足目标尺寸条件
+    if ((width <= height && width == targetSize) || (height <= width && height == targetSize)) {
+        return img;
+    }
+
+    cv::Mat targetImg;
+    if (width < height) {
+        int newWidth = targetSize;
+        int newHeight = static_cast<int>(height * static_cast<float>(targetSize) / width);
+        targetImg = PillowResize::resize(img, cv::Size(newWidth, newHeight), interpolation);
+    } else {
+        int newHeight = targetSize;
+        int newWidth = static_cast<int>(width * static_cast<float>(targetSize) / height);
+        targetImg = PillowResize::resize(img, cv::Size(newWidth, newHeight), interpolation);
+    }
+
+    return targetImg;
+}
+
+static cv::Mat CenterCrop(const cv::Mat& img, int cropSize)
+{
+    if (cropSize <= 0) {
+        return img;
+    }
+    int width = img.cols;
+    int height = img.rows;
+
+    // 计算裁剪区域
+    int startX = std::max(0, (width - cropSize) / 2);
+    int startY = std::max(0, (height - cropSize) / 2);
+    int cropWidth = std::min(cropSize, width - startX);
+    int cropHeight = std::min(cropSize, height - startY);
+
+    return img(cv::Rect(startX, startY, cropWidth, cropHeight)).clone();
+}
+
+static cv::Mat hwcToChw(const cv::Mat& hwcImg)
+{
+    CV_Assert(!hwcImg.empty() && hwcImg.channels() == RGB_CHANNEL_COUNT);
+    std::vector<cv::Mat> channels;
+    cv::split(hwcImg, channels);
+
+    cv::Mat chwMat(RGB_CHANNEL_COUNT, hwcImg.rows * hwcImg.cols, hwcImg.depth());
+    chwMat = cv::Scalar(0);
+
+    for (int channelIdx = 0; channelIdx < RGB_CHANNEL_COUNT; ++channelIdx) {
+        cv::Mat flatChannel = channels[channelIdx].reshape(1, 1).clone();
+        flatChannel.copyTo(chwMat.row(channelIdx));
+    }
+
+    return chwMat; // 返回 3 × (高度*宽度) 的CHW矩阵
+}
+
+static int SelectDtype(const std::string& typeStr)
+{
+    static const std::unordered_map<std::string, int> typeMap = {
+        {"uint8",   CV_8U},   // 无符号8位整数
+        {"int8",    CV_8S},   // 有符号8位整数
+        {"int16",   CV_16S},  // 有符号16位整数
+        {"int32",   CV_32S},  // 有符号32位整数
+        {"float32", CV_32F}   // 单精度浮点数
+    };
+    auto it = typeMap.find(typeStr);
+    return (it != typeMap.end()) ? it->second : CV_8U;
+}
+
+static std::string GetFileExtension(const std::string& filename)
+{
+    size_t dotPos = filename.find_last_of('.');
+    if (dotPos == std::string::npos) {
+        return "";
+    }
+    std::string ext = filename.substr(dotPos + 1);
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    return ext;
+}
+
+static bool ParseYuvDimensions(const std::string& filename, int& width, int& height)
+{
+    // 正则表达式匹配 "_数字*数字" 模式
+    std::regex pattern(R"(_(\d+)\*(\d+))");
+    std::smatch matches;
+
+    if (std::regex_search(filename, matches, pattern) && matches.size() == YUV_DIMENSION_MATCH_COUNT) {
+        try {
+            width = std::stoi(matches[WIDTH_GROUP_INDEX].str());
+            height = std::stoi(matches[HEIGHT_GROUP_INDEX].str());
+            return (width > 0 && height > 0);
+        } catch (...) {
+            return false;
+        }
+    }
+    return false;
+}
+
+static bool Yuv420SpToRgb(const unsigned char* yuvData, int width, int height, cv::Mat& rgbMat)
+{
+    // 输入参数有效性检查
+    if (yuvData == nullptr || width <= 0 || height <= 0) {
+        return false;
+    }
+
+    int ySize = width * height;
+    int uvSize = ySize / 2;
+
+    // 创建YUV I420格式的Mat
+    cv::Mat yuvI420(height + height/2, width, CV_8UC1);
+    if (yuvI420.empty()) {
+        return false;
+    }
+    // 复制Y通道
+    std::copy_n(yuvData, ySize, yuvI420.data);
+    // 分离VU交错数据为U和V平面
+    auto* uPtr = yuvI420.data + ySize;
+    auto* vPtr = uPtr + uvSize / YUV_HALF_DIVISOR;
+    const auto* vuPtr = yuvData + ySize;
+
+    for (int i = 0; i < uvSize / YUV_HALF_DIVISOR; ++i) {
+        vPtr[i] = vuPtr[VU_INTERLEAVE_STRIDE * i];     // V分量
+        uPtr[i] = vuPtr[VU_INTERLEAVE_STRIDE * i + 1]; // U分量
+    }
+
+    cv::cvtColor(yuvI420, rgbMat, cv::COLOR_YUV2RGB_I420);
+    // 检查输出矩阵是否有效
+    return !rgbMat.empty();
+}
+
+static bool ConvertImageToRgb(const std::string& filename, cv::Mat& rgbMat)
+{
+    std::string ext = GetFileExtension(filename);
+    // 处理常见图像格式: JPEG/JPG/PNG/BMP
+    if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "bmp") {
+        // 使用OpenCV直接读取
+        cv::Mat img = cv::imread(filename, cv::IMREAD_UNCHANGED);
+        if (img.empty()) {
+            LOG(ERROR) << "fail to imread, path : " << filename;
+            return false;
+        }
+
+        // 转换为RGB格式 (OpenCV默认读取为BGR)
+        if (img.channels() == RGB_CHANNEL_COUNT) {
+            cv::cvtColor(img, rgbMat, cv::COLOR_BGR2RGB);
+        } else if (img.channels() == RGBA_CHANNEL_COUNT) {
+            // 处理带Alpha通道的图像
+            cv::cvtColor(img, rgbMat, cv::COLOR_BGRA2RGB);
+        } else if (img.channels() == 1) {
+            // 处理灰度图像
+            cv::cvtColor(img, rgbMat, cv::COLOR_GRAY2RGB);
+        } else {
+            return false; // 不支持的通道数
+        }
+    } else if (ext == "yuv420sp") {
+        int yuvWidth = 0;
+        int yuvHeight = 0;
+        // 从文件名解析宽高
+        if (!ParseYuvDimensions(filename, yuvWidth, yuvHeight)) {
+            return false; // 无法解析宽高
+        }
+
+        // 计算YUV数据大小
+        int ySize = yuvWidth * yuvHeight;
+        int uvSize = ySize / 2;
+        int totalSize = ySize + uvSize;
+
+        // 读取YUV数据
+        std::string yuvData(totalSize, '\0');
+        std::ifstream file(filename, std::ios::binary);
+        if (!file.read(&yuvData[0], totalSize)) {
+            return false;
+        }
+
+        // 转换为RGB
+        Yuv420SpToRgb(static_cast<const uint8_t*>(static_cast<const void*>(yuvData.data())),
+            yuvWidth, yuvHeight, rgbMat);
+    } else {
+        LOG(ERROR) << "fail to convert image to rgb";
+        return false; // 不支持的格式
+    }
+    return true;
+}
+
+static cv::Mat ProcessSingleImage(const std::string& imgPath, const ImageprocessOptions& options)
+{
+    cv::Mat rgbMat;
+    if (!ConvertImageToRgb(imgPath, rgbMat)) {
+        LOG(ERROR) << "fail to convert image to rgb";
+        return {};
+    }
+    cv::Mat image = CenterCrop(PillowResizeKeepRatio(rgbMat, options.resizeValue, options.interpolationValue),
+        options.centerCropValue);
+    image.convertTo(image, SelectDtype(options.dtypeStr));
+    if (options.chwFlag) {
+        image = hwcToChw(image);
+    }
+    return image.clone(); // 确保内存连续
+}
+
+bool ImageProcess(std::vector<std::string>& fileList, std::vector<TensorBuf>& tensorBufs,
+    std::vector<TensorDesc>& tensorDescs,
+    std::optional<std::reference_wrapper<std::any>> param,
+    const ImageprocessOptions& options)
+{
+    for (size_t i = 0; i < fileList.size(); ++i) {
+        cv::Mat image = ProcessSingleImage(fileList[i], options);
+        if (image.empty()) {
+            LOG(ERROR) << "fail to preprocess " << fileList[i];
+            return false;
+        }
+        size_t imageSize = image.total() * image.elemSize();
+        if (!image.isContinuous()) {
+            image = image.clone();
+        }
+        if (!PadDataToTensorBuf(image.data, imageSize, tensorDescs[i], tensorBufs[i])) {
+            LOG(ERROR) << "fail to pad data";
+            return false;
+        }
+    }
+    return true;
+}
+}

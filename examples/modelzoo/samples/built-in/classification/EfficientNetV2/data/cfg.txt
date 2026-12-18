@@ -1,0 +1,8 @@
+# 模型输入图像目标尺寸（resize和center_crop共用）
+target_size=288
+
+# 模型推理原始二进制结果路径（供Python精度评估用），为空则不保存
+save_result_bin=""
+
+# 推理结果文本文件保存路径，为空则不保存
+save_result_txt="../out/result/txt"

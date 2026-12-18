@@ -1,0 +1,16 @@
+# Python 3.10 dependencies used by the Hi3516CV610 conversion/evaluation scripts.
+# CANN/ATC and AMCT are supplied by the conversion environment and are not PyPI dependencies.
+numpy==1.26.4
+matplotlib==3.10.9
+opencv-python==5.0.0.93
+onnx==1.12.0
+onnxruntime==1.23.2
+pycocotools==2.0.10
+PyYAML==6.0
+scipy==1.13.1
+scikit-learn==1.7.2
+tqdm==4.67.1
+torch==2.1.0
+torchvision==0.16.0
+ultralytics==8.4.80
+ultralytics-thop==2.1.6

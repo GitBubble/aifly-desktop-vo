@@ -1,74 +1,76 @@
-#!/bin/bash
-# run_examples.sh: Run FastSpeech2 (TTS) and/or MiniCPM-V 0.5B (VLM) examples
-# directly alongside the live decoupled desktop (NO LD_PRELOAD, NO lightdm stop).
-#
-# Usage:
-#   ./run_examples.sh fastspeech2
-#   ./run_examples.sh minicpm
-#   ./run_examples.sh all
-
+#!/usr/bin/env bash
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET="${1:-all}"
+MANIFEST="${SCRIPT_DIR}/models_manifest.json"
 
-run_fastspeech2() {
-    local dir="$SCRIPT_DIR/fastspeech2"
-    if [ ! -x "$dir/out/main" ]; then
-        echo "[run] FastSpeech2 binary not built yet; running build.sh..."
-        "$SCRIPT_DIR/build.sh"
-    fi
-    if [ ! -f "$dir/model/fastspeech_hifigan_en.om" ] || [ ! -f "$dir/data/lexicon/librispeech-lexicon.txt" ]; then
-        echo "[run] FastSpeech2 model/lexicon missing; running download_models.sh fastspeech2..."
-        "$SCRIPT_DIR/download_models.sh" fastspeech2
-    fi
-    echo "=== Running FastSpeech2 TTS on NPU (desktop remains live) ==="
-    mkdir -p "$dir/out/result/wav" "$dir/out/result/bin" "$dir/data/preprocess/bin"
-    (
-        cd "$dir/out"
-        ./main --acl ../src/acl.json --model ../model/fastspeech_hifigan_en.om --input ../data/file_list.json
-    )
-    echo "=== FastSpeech2 generated WAV files ==="
-    ls -lh "$dir/out/result/wav/"
-}
+exec python3 - "${SCRIPT_DIR}" "${MANIFEST}" "$@" << 'PYEOF'
+import json
+import os
+import subprocess
+import sys
+import time
 
-run_minicpm() {
-    local dir="$SCRIPT_DIR/minicpm_v_0_5b"
-    if [ ! -x "$dir/out/main" ]; then
-        echo "[run] MiniCPM-V 0.5B binary not built yet; running build.sh..."
-        "$SCRIPT_DIR/build.sh"
-    fi
-    if [ ! -f "$dir/model/vision.om" ] || [ ! -f "$dir/data/token_emb.bin" ]; then
-        echo "[run] MiniCPM-V 0.5B models missing; running download_models.sh minicpm..."
-        "$SCRIPT_DIR/download_models.sh" minicpm
-    fi
-    echo "=== Running MiniCPM-V 0.5B VLM on NPU (desktop remains live) ==="
-    mkdir -p "$dir/out/result/txt"
-    (
-        cd "$dir/out"
-        ./main --acl ../src/acl.json --input ../data/file_list.json
-    )
-    echo "=== MiniCPM-V 0.5B output logs ==="
-    ls -lh "$dir/out/result/txt/"
-}
+script_dir = sys.argv[1]
+manifest_path = sys.argv[2]
+args = sys.argv[3:]
 
-case "$TARGET" in
-    all)
-        run_fastspeech2
-        run_minicpm
-        ;;
-    fastspeech2)
-        run_fastspeech2
-        ;;
-    minicpm)
-        run_minicpm
-        ;;
-    -h|--help)
-        echo "Usage: $0 [all|fastspeech2|minicpm]"
-        exit 0
-        ;;
-    *)
-        echo "Unknown target: $TARGET (expected: all|fastspeech2|minicpm)" >&2
-        exit 2
-        ;;
-esac
+with open(manifest_path, "r", encoding="utf-8") as f:
+    manifest = json.load(f)
+
+models = manifest["models"]
+by_id = {m["id"]: m for m in models}
+
+if not args or args[0] in ("-h", "--help"):
+    print("Usage:")
+    print("  ./run_examples.sh --list              # List all 48 supported Hi3403 SVP_NNN models")
+    print("  ./run_examples.sh all                 # Run all 48 examples sequentially")
+    print("  ./run_examples.sh <id1> [id2 ...]     # Run selected examples (e.g. fastspeech2 minicpm yolov8s)")
+    sys.exit(0)
+
+if args[0] == "--list":
+    for m in models:
+        print(f"  {m['id']:20s} [{m['category']:16s}] {m['name']}")
+    sys.exit(0)
+
+if args == ["all"]:
+    selected = models
+else:
+    selected = []
+    for a in args:
+        k = a.lower()
+        if k not in by_id:
+            print(f"[ERROR] Unknown model id: {a}", file=sys.stderr)
+            sys.exit(1)
+        selected.append(by_id[k])
+
+passed = 0
+failed = []
+for idx, m in enumerate(selected, 1):
+    sdir = os.path.join(script_dir, "samples", m["sample_dir"])
+    cwd = os.path.join(sdir, m["run"]["cwd"])
+    cmd = m["run"]["cmd"]
+    os.makedirs(os.path.join(sdir, "out", "result", "bin"), exist_ok=True)
+    os.makedirs(os.path.join(sdir, "out", "result", "txt"), exist_ok=True)
+    os.makedirs(os.path.join(sdir, "out", "result", "img"), exist_ok=True)
+    os.makedirs(os.path.join(sdir, "out", "result", "wav"), exist_ok=True)
+    os.makedirs(os.path.join(sdir, "data", "preprocess", "bin"), exist_ok=True)
+    print(f"\n=== [{idx:02d}/{len(selected):02d}] {m['id']} ({m['name']}) ===")
+    print(f"  cwd: {cwd}")
+    print(f"  cmd: {' '.join(cmd)}")
+    t0 = time.monotonic()
+    res = subprocess.run(cmd, cwd=cwd)
+    dt = time.monotonic() - t0
+    if res.returncode == 0:
+        print(f"  [PASS] {m['id']} in {dt:.2f}s")
+        passed += 1
+    else:
+        print(f"  [FAIL] {m['id']} exited {res.returncode} in {dt:.2f}s", file=sys.stderr)
+        failed.append((m["id"], res.returncode))
+
+print(f"\n=== Summary: {passed}/{len(selected)} passed ===")
+if failed:
+    for mid, rc in failed:
+        print(f"  FAIL: {mid} (rc={rc})", file=sys.stderr)
+    sys.exit(1)
+PYEOF

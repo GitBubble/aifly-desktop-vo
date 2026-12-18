@@ -2,16 +2,22 @@ build/
 dist/
 *.o
 *.so
+*.part
 aifly-desktop-vo
 npu_pure_test
 *~
 *.swp
 
-# ModelZoo example build outputs & downloaded weights/artifacts
+# ModelZoo build artifacts, downloaded weights, and runtime outputs
 examples/modelzoo/build/
-examples/modelzoo/*/out/
-examples/modelzoo/*/model/*.om
-examples/modelzoo/*/data/*.bin
-examples/modelzoo/*/data/tokenizer.json
-examples/modelzoo/*/data/lexicon/
-examples/modelzoo/*/data/preprocess/
+examples/modelzoo/samples/**/out/
+examples/modelzoo/samples/**/model/*.om
+examples/modelzoo/samples/**/data/token_emb.bin
+examples/modelzoo/samples/**/data/rotary_position_emb*.bin
+examples/modelzoo/samples/**/data/text_feature.bin
+examples/modelzoo/samples/**/data/tokenizer.json
+examples/modelzoo/samples/**/data/lexicon/
+examples/modelzoo/samples/**/data/preprocess/
+examples/modelzoo/samples/**/result/
+examples/modelzoo/samples/**/script/result.txt
+examples/modelzoo/samples/**/result.txt

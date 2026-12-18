@@ -1,0 +1,14 @@
+# 输入图片缩放后大小
+resize_size=572
+
+# 输入图片裁剪后大小
+center_crop_size=0
+
+# 是否是CHW排布（0表示否，1表示是）
+is_chw=1
+
+# 推理结果二进制文件保存路径（供Python精度评估用），为空则不保存
+save_result_bin="../out/result/bin"
+
+# 分割结果可视化jpg图片保存路径，为空则不保存
+save_result_jpg="../out/result/jpg"

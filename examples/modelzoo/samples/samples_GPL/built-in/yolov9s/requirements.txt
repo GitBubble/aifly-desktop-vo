@@ -1,0 +1,7 @@
+tqdm>=4.41.0
+decorator>=5.2.1
+numpy
+opencv-python
+torch
+torchvision
+ultralytics==8.4.10

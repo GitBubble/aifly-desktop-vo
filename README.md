@@ -59,14 +59,18 @@ aifly-desktop-vo/
 │   ├── aifly-desktop-vo.service     # systemd 守护单元
 │   └── aifly-desktop.default        # /etc/default/aifly-desktop 配置模板
 └── examples/
-    └── modelzoo/                    # HiSpark ModelZoo 并发推理示例 (FastSpeech2 + MiniCPM-V 0.5B)
+    └── modelzoo/                    # HiSpark ModelZoo 全部 48 个 Hi3403 SVP_NNN 并发推理示例
         ├── README.md
-        ├── CMakeLists.txt
-        ├── download_models.sh       # 自动下载 SVP_NNN (.om) 模型并校验 PICO 魔数
-        ├── build.sh                 # 板端原生 CMake 编译
-        ├── run_examples.sh          # 开着桌面直接运行推理
-        ├── fastspeech2/             # FastSpeech2 TTS 语音合成样例
-        └── minicpm_v_0_5b/          # MiniCPM-V 0.5B 多模态视觉语言模型样例
+        ├── TEST_REPORT.md           # 48/48 实板 1080p 桌面并发实测报告
+        ├── CMakeLists.txt           # 统一构建 48 个模型（49 个二进制）
+        ├── models_manifest.json     # 48 个模型的 SVP_NNN 下载清单与运行配置
+        ├── download_models.sh       # 自动下载并校验全部 55 个 PICO .om 模型
+        ├── build.sh                 # 板端原生 CMake 编译（支持全量或单目标）
+        ├── run_examples.sh          # 开着桌面直接运行单个或全部示例
+        ├── test_all_models.py       # 自动化并发验证脚本（检测推理、桌面 VO 与 MMZ 泄漏）
+        ├── datasets/testdata/       # 18 个内置测试样例素材
+        ├── third_party/             # 官方 Apache-2.0 svp_acl 头文件与 pillow-resize
+        └── samples/                 # 31 built-in + 16 samples_GPL + 1 contribute/ACT
 ```
 
 ---
@@ -143,22 +147,22 @@ sudo aifly-desktop-switch toggle
 | `sample_svp_npu_main g` (YOLOv8 INT8) | `aifly-npu-run` | `EXIT=0` | `9.868 ms avg` / `101.3 infer/s` / `1.763 TOPS` | 全程正常 |
 | `sample_svp_npu_main 3` (LSTM) | `aifly-npu-run` | `EXIT=0` | 正常完成 | 全程正常 |
 | `npu_pure_test` (`yolov8.om` / `resnet50.om`) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0` | 连续多轮稳定 | 全程正常 |
-| **ModelZoo `FastSpeech2`** (TTS) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0`，输出 22050 Hz WAV | 单句 NPU **`~53 ms`**（`~18.8 FPS`） | 全程正常，MMZ 零泄漏 |
-| **ModelZoo `MiniCPM-V 0.5B`** (VLM) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0`，准确描述金色剪纸马 | **`TTFT ~530 ms`** / **`~5.4 token/s`** | 全程正常，MMZ 零泄漏 |
+| **ModelZoo 全部 48 个 Hi3403 `SVP_NNN` 模型** | 直接运行（无 `LD_PRELOAD`） | **48/48 `PASS`**（见 [TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md)） | SqueezeNet `0.67 ms` · ResNet50 `3.15 ms` · YOLOv8s `23.5 ms` · ACT `37.0 ms` · FastSpeech2 `53.2 ms` · MiniCPM `TTFT 520 ms / 5.4 tok/s` | 全程正常，MMZ 零泄漏（`3788.1 -> 3788.1 MiB`） |
 
 ---
 
-## ModelZoo 并发推理示例（FastSpeech2 + MiniCPM-V 0.5B）
+## ModelZoo 全量并发推理示例（48 个 Hi3403 `SVP_NNN` 模型）
 
-项目内置了可直接与桌面并发运行的 HiSpark ModelZoo 示例，详细文档见 [examples/modelzoo/README.md](examples/modelzoo/README.md)：
+项目已完整集成 HiSpark ModelZoo 全部 **48 个支持 Hi3403 / SS928V100 `SVP_NNN` 的官方模型**（含分类、YOLO 全系列检测/分割/姿态/OBB/World、OCR、深度估计、超分、人脸/特征点、TinySam、DeepSort、FastSpeech2、Chinese-CLIP、MiniCPM-V 0.5B 与具身机器人策略 ACT），全部已在 1080p 桌面并发状态下通过实板验证，详细文档见 [examples/modelzoo/README.md](examples/modelzoo/README.md) 与 [examples/modelzoo/TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md)：
 
 ```bash
-sudo apt-get update && sudo apt-get install -y cmake libopencv-dev nlohmann-json3-dev curl
+sudo apt-get update && sudo apt-get install -y cmake g++ libopencv-dev nlohmann-json3-dev curl python3 python3-numpy
 cd examples/modelzoo
-./download_models.sh all          # 从 HiSilicon Developer Portal Mirror 下载 .om 模型
-./build.sh                        # 板端编译 FastSpeech2 与 MiniCPM-V 0.5B
-./run_examples.sh fastspeech2     # 开着桌面直接跑 TTS
-./run_examples.sh minicpm         # 开着桌面直接跑 MiniCPM-V 0.5B 图文问答
+./download_models.sh --list                  # 查看全部 48 个模型 ID
+./download_models.sh resnet50 yolov8s minicpm # 按需下载（或 ./download_models.sh all）
+./build.sh                                   # 板端原生 CMake 编译全部 48 个模型
+./run_examples.sh resnet50 yolov8s minicpm   # 开着桌面直接并发运行
+python3 test_all_models.py --report TEST_REPORT.md  # 全量 48 模型一键验证
 ```
 
 ---
@@ -167,7 +171,7 @@ cd examples/modelzoo
 
 ```bash
 # 生成源码发布包与 arm64 完整包到 dist/
-make package VERSION=v1.1.0
+make package VERSION=v1.2.0
 
 # 完全卸载并从 .orig_gfbg_backup 还原原系统脚本
 sudo ./scripts/uninstall.sh

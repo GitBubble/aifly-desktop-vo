@@ -1,0 +1,28 @@
+diff --git a/models/swin_transformer.py b/models/swin_transformer.py
+--- a/models/swin_transformer.py
++++ b/models/swin_transformer.py
+@@ -4,6 +4,8 @@
+ # Licensed under The MIT License [see LICENSE for details]
+ # Written by Ze Liu
+ # --------------------------------------------------------
++
++import os
+ 
+ import torch
+ import torch.nn as nn
+@@ -246,6 +248,15 @@
+         self.register_buffer("attn_mask", attn_mask)
+ 
+     def roll_re2(self, x, shifts):
++        if os.environ.get("SWIN_EXPORT_SOC") == "Hi3516CV610":
++            if shifts > 0:
++                shifted_rows = torch.cat((x[:, -shifts:, :, :], x[:, :-shifts, :, :]), dim=1)
++                return torch.cat((shifted_rows[:, :, -shifts:, :], shifted_rows[:, :, :-shifts, :]), dim=2)
++
++            shift_offset = -shifts
++            shifted_rows = torch.cat((x[:, shift_offset:, :, :], x[:, :shift_offset, :, :]), dim=1)
++            return torch.cat((shifted_rows[:, :, shift_offset:, :], shifted_rows[:, :, :shift_offset, :]), dim=2)
++
+         if shifts > 0:
+             block_a = x[:, -shifts:, -shifts:, :]  # block A
+             block_b = x[:, 0:-shifts, -shifts:, :]  # block B

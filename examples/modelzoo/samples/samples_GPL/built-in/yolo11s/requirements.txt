@@ -1,0 +1,10 @@
+# 建议使用Python 3.9
+numpy>=1.23.0
+opencv-python>=4.6.0
+pillow>=7.1.2
+torch>=1.8.0
+torchvision>=0.9.0
+tqdm>=4.64.0
+pycocotools>=2.0.0
+matplotlib>=3.3.0
+onnx>=1.12.0,<2.0.0

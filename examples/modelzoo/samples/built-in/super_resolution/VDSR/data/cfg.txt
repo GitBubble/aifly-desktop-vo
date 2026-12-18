@@ -1,0 +1,8 @@
+# 模型推理原始二进制结果路径，为空则不保存
+save_result_bin=""
+
+# 推理结果图片（灰度和彩色PNG）保存路径，为空则不保存
+save_result_img=""
+
+# 推理结果（MSE、PSNR）文本文件保存路径，为空则不保存
+save_result_txt="./result/txt"

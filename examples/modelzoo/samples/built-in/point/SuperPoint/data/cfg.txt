@@ -1,0 +1,11 @@
+# 模型输入尺寸（SuperPoint 固定 240x320 灰度输入）
+input_height=240
+
+# 模型输入宽度
+input_width=320
+
+# 模型推理原始二进制结果路径（供Python精度评估用），为空则不保存
+save_result_bin="../out/result/bin"
+
+# 关键点可视化图片保存路径，为空则不保存
+save_result_jpg=

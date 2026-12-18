@@ -1,0 +1,94 @@
+{
+  "modelName": "YOLOv8s-OBB",
+  "modelDesc": "YOLOv8s-OBB 是 Ultralytics 推出的基于 YOLOv8 的旋转目标检测（Oriented Bounding Box, OBB）模型。相比于水平框检测，OBB 能够更准确地检测倾斜或不规则排列的目标（如航拍图像中的车辆、船只等）。该模型在 DOTA 数据集上进行了训练和验证。",
+  "modelRepository": "https://gitcode.com/Hispark/modelzoo/tree/master/samples/samples_GPL/built-in/yolov8s-obb",
+  "modelParameter": {
+    "输入": "1024x1024",
+    "参数量": "11.482 M",
+    "计算量": "80.204 GFLOPs"
+  },
+  "isBeta": false,
+  "betaDesc": "",
+  "modelFeedback": "https://developers.hisilicon.com/forum/0155201230363076006",
+  "modelUsageScenes": [
+    {
+      "task": "Vision",
+      "tags": [
+        "目标检测"
+      ]
+    }
+  ],
+  "modelFrame": [
+    "PyTorch"
+  ],
+  "modelDatasets": {
+    "desc": "DOTAv1数据集",
+    "link": "https://github.com/ultralytics/assets/releases/download/v0.0.0/DOTAv1.zip"
+  },
+  "srcModelLicense": [
+    {
+      "desc": "源模型",
+      "link": "https://github.com/ultralytics/ultralytics/blob/master/LICENSE"
+    }
+  ],
+  "modelLicense": [
+    {
+      "desc": "部署模型",
+      "link": "https://gitcode.com/HiSpark/modelzoo/blob/master/samples/samples_GPL/built-in/yolov8s-obb/LICENSE"
+    }
+  ],
+  "quickStart": {
+    "md": "https://gitcode.com/HiSpark/modelzoo/blob/master/samples/samples_GPL/built-in/yolov8s-obb/doc/快速开始.md"
+  },
+  "modelChipset": [
+    
+    {
+      "chipset": "Hi3516CV610 SVP_NNN",
+      "os": [
+        "Linux"
+      ],
+      "performance": [
+      {
+        "quantMode": "A8W8",
+        "detail": [
+          {
+            "performance": 393.01043,
+            "performanceUnit": "耗时（ms）"
+          },
+          {
+            "performance": 2.5444617,
+            "performanceUnit": "性能（fps）"
+          },
+          {
+            "performance": 843.1490,
+            "performanceUnit": "单帧内存带宽（MB）"
+          },
+          {
+            "performance": 87.609,
+            "performanceUnit": "内存（MB）"
+          }
+        ] 
+      }
+    ],
+  
+
+      "tools": [
+        {
+          "name": "CANN工具",
+          "link": "",
+          "desc": "6.10.t06spc030b140"
+        },
+        {
+          "name": "编译工具链",
+          "link": "",
+          "desc": "gcc-10.3-arm-musl-x86-linux-26.06.1"
+        },
+        {
+          "name": "SDK",
+          "link": "",
+          "desc": "Hi3516CV610_V2.1.0_Beta"
+        }
+      ]
+    }
+  ]
+}

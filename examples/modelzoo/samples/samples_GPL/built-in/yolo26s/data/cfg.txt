@@ -1,0 +1,8 @@
+# 模型推理原始二进制结果路径，为空则不保存
+save_result_bin=""
+
+# 推理结果（类别ID等）文本文件保存路径，为空则不保存
+save_result_txt="./result/txt"
+
+# 置信度阈值，低于此值的检测结果将被过滤
+conf_thres=0.001

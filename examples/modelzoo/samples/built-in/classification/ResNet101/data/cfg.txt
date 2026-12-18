@@ -1,0 +1,5 @@
+resize_value=256
+center_crop_value=224
+chw_flag=false
+save_result_bin=../out/result/bin
+save_result_txt=../out/result/txt

@@ -1,0 +1,146 @@
+{
+	"modelName": "VGG16",
+	"modelDesc": "VGGNet是牛津大学计算机视觉组（Visual Geometry Group）和Google DeepMind公司的研究员一起研发的深度卷积神经网络，它探索了卷积神经网络的深度与其性能之间的关系，通过反复堆叠3*3的小型卷积核和2*2的最大池化层，成功地构筑了16~19层深的卷积神经网络。VGGNet相比之前state-of-the-art的网络结构，错误率大幅下降，VGGNet论文中全部使用了3*3的小型卷积核和2*2的最大池化核，通过不断加深网络结构来提升性能。",
+	"modelRepository": "https://gitcode.com/HiSpark/modelzoo/tree/master/samples/built-in/classification/VGG16",
+	"modelParameter": {
+		"输入": "224x224",
+		"参数量": "138.358M",
+		"计算量": "31.007GFLOPS"
+	},
+    "isBeta": false,
+    "betaDesc": "",
+    "modelFeedback": "https://developers.hisilicon.com/forum/0155201230363076006",
+    "modelUsageScenes": [
+      {
+        "task": "Vision",
+        "tags": [
+          "分类"
+        ]
+      }
+    ],
+    "modelFrame": [
+      "Pytorch"
+    ],
+    "modelDatasets": {
+      "desc": "数据集ImageNet",
+      "link": "https://image-net.org/"
+    },
+    "srcModelLicense": [
+      {
+        "desc": "源模型",
+        "link": "https://github.com/pytorch/vision/blob/main/LICENSE"
+      }
+    ],
+    "modelLicense": [
+      {
+        "desc": "部署模型",
+        "link": "https://gitcode.com/HiSpark/modelzoo/tree/master/samples/built-in/classification/VGG16/LICENSE"
+      }
+    ],
+    "quickStart": {
+      "md": "https://gitcode.com/HiSpark/modelzoo-dev/tree/master/samples/built-in/classification/VGG16/doc/快速开始.md"
+    },
+    "modelChipset": [
+      {
+        "chipset": "Hi3403V100 SVP_NNN",
+        "tools": [
+          {
+            "name": "CANN工具",
+            "link": "https://hispark-obs.obs.cn-east-3.myhuaweicloud.com/SVP_NNN_PC_V1.0.6.0.tgz",
+            "desc": "AI异构计算架构，承上启下，提升计算效率的关键平台"
+          },
+          {
+            "name": "编译工具链",
+            "link": "https://gitcode.com/HiSpark/pegasus/blob/Beta-v0.9.1/docs/Hi3403V100%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E6%8C%87%E5%8D%97/Hi3403V100%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E6%8C%87%E5%8D%97.md#241%E5%AE%89%E8%A3%85clang%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91%E5%99%A8",
+            "desc": "高效编译，精准适配AI性能优化，应用流畅运行"
+          },
+          {
+            "name": "SDK",
+            "link": "https://gitcode.com/HiSpark/ss928v100_clang/tree/Beta-v0.9.1/",
+            "desc": "稳定、易用的设计，支撑客户快速产品量产"
+          }
+        ],
+        "os": [
+          "OpenHarmony",
+          "Linux"
+        ],
+        "performance": [
+          {
+            "quantMode": "a8w8",
+            "detail": [
+              {
+                "performance": 12.88,
+                "performanceUnit": "耗时（ms）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 77.65,
+                "performanceUnit": "性能（fps）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 133.486,
+                "performanceUnit": "单帧内存带宽（MB）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 143.195,
+                "performanceUnit": "内存（MB）",
+                "performanceDesc": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "chipset": "Hi3403V100 NNN",
+        "tools": [
+          {
+            "name": "CANN工具",
+            "link": "",
+            "desc": "5.30.t11.7.b110 (请联系FAE获取)"
+          },
+          {
+            "name": "编译工具链",
+            "link": "",
+            "desc": "aarch64-mix210-linux-gcc (请联系FAE获取)"
+          },
+          {
+            "name": "SDK",
+            "link": "",
+            "desc": "SPC022 (请联系FAE获取)"
+          }
+        ],
+        "os": [
+          "Linux"
+        ],
+        "performance": [
+          {
+            "quantMode": "fp16",
+            "detail": [
+              {
+                "performance": 30.74,
+                "performanceUnit": "耗时（ms）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 32.53,
+                "performanceUnit": "性能（fps）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 373.265,
+                "performanceUnit": "单帧内存带宽（MB）",
+                "performanceDesc": ""
+              },
+              {
+                "performance": 582.809,
+                "performanceUnit": "内存（MB）",
+                "performanceDesc": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }

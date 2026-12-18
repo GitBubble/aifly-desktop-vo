@@ -1,0 +1,13 @@
+# Python recommended: 3.8.20
+
+numpy==1.24.4
+opencv-python==5.0.0.93
+pycocotools==2.0.7
+tqdm==4.70.0
+onnx==1.17.0
+onnxruntime==1.19.2
+onnxslim==0.1.95
+ultralytics==8.4.117
+torch==2.4.1
+torchvision==0.19.1
+decorator==5.3.1

@@ -1,0 +1,5 @@
+# 模型推理原始二进制结果路径，为空则不保存
+save_result_bin=""
+
+# 检测框结果 txt 保存路径（供 accuracy.py / drawRectangle.py 使用），为空则不保存
+save_result_txt="../out/result/txt"

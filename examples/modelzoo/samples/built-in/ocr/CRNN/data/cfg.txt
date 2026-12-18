@@ -1,0 +1,14 @@
+# 预处理目标宽度（输入图统一缩放为 resize_height x resize_width 灰度图）
+resize_width=100
+
+# 预处理目标高度
+resize_height=32
+
+# 输出时间步数（T = resize_width/4 + 1）
+time_step=26
+
+# 模型推理原始二进制结果目录（供Python精度评估用），为空则不保存
+save_result_bin="../out/result/bin"
+
+# CTC解码结果文本目录，为空则不保存
+save_result_txt="../out/result/txt"
