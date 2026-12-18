@@ -6,3 +6,12 @@ aifly-desktop-vo
 npu_pure_test
 *~
 *.swp
+
+# ModelZoo example build outputs & downloaded weights/artifacts
+examples/modelzoo/build/
+examples/modelzoo/*/out/
+examples/modelzoo/*/model/*.om
+examples/modelzoo/*/data/*.bin
+examples/modelzoo/*/data/tokenizer.json
+examples/modelzoo/*/data/lexicon/
+examples/modelzoo/*/data/preprocess/

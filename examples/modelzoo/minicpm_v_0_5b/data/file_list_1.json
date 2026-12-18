@@ -1,0 +1,9 @@
+{
+    "fileList": [
+        [
+            "../data/sample.png",
+            "请描述图片内容。"
+        ]
+    ],
+    "loop": 1
+}

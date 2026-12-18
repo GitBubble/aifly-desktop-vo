@@ -55,9 +55,18 @@ aifly-desktop-vo/
 │   ├── install.sh                   # 一键编译 + 安装 + 启动脚本集成（自动备份原文件）
 │   ├── uninstall.sh                 # 一键卸载并完整还原原系统脚本
 │   └── package.sh                   # 一键打包源码包与 arm64 完整发布包
-└── systemd/
-    ├── aifly-desktop-vo.service     # systemd 守护单元
-    └── aifly-desktop.default        # /etc/default/aifly-desktop 配置模板
+├── systemd/
+│   ├── aifly-desktop-vo.service     # systemd 守护单元
+│   └── aifly-desktop.default        # /etc/default/aifly-desktop 配置模板
+└── examples/
+    └── modelzoo/                    # HiSpark ModelZoo 并发推理示例 (FastSpeech2 + MiniCPM-V 0.5B)
+        ├── README.md
+        ├── CMakeLists.txt
+        ├── download_models.sh       # 自动下载 SVP_NNN (.om) 模型并校验 PICO 魔数
+        ├── build.sh                 # 板端原生 CMake 编译
+        ├── run_examples.sh          # 开着桌面直接运行推理
+        ├── fastspeech2/             # FastSpeech2 TTS 语音合成样例
+        └── minicpm_v_0_5b/          # MiniCPM-V 0.5B 多模态视觉语言模型样例
 ```
 
 ---
@@ -134,6 +143,23 @@ sudo aifly-desktop-switch toggle
 | `sample_svp_npu_main g` (YOLOv8 INT8) | `aifly-npu-run` | `EXIT=0` | `9.868 ms avg` / `101.3 infer/s` / `1.763 TOPS` | 全程正常 |
 | `sample_svp_npu_main 3` (LSTM) | `aifly-npu-run` | `EXIT=0` | 正常完成 | 全程正常 |
 | `npu_pure_test` (`yolov8.om` / `resnet50.om`) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0` | 连续多轮稳定 | 全程正常 |
+| **ModelZoo `FastSpeech2`** (TTS) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0`，输出 22050 Hz WAV | 单句 NPU **`~53 ms`**（`~18.8 FPS`） | 全程正常，MMZ 零泄漏 |
+| **ModelZoo `MiniCPM-V 0.5B`** (VLM) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0`，准确描述金色剪纸马 | **`TTFT ~530 ms`** / **`~5.4 token/s`** | 全程正常，MMZ 零泄漏 |
+
+---
+
+## ModelZoo 并发推理示例（FastSpeech2 + MiniCPM-V 0.5B）
+
+项目内置了可直接与桌面并发运行的 HiSpark ModelZoo 示例，详细文档见 [examples/modelzoo/README.md](examples/modelzoo/README.md)：
+
+```bash
+sudo apt-get update && sudo apt-get install -y cmake libopencv-dev nlohmann-json3-dev curl
+cd examples/modelzoo
+./download_models.sh all          # 从 HiSilicon Developer Portal Mirror 下载 .om 模型
+./build.sh                        # 板端编译 FastSpeech2 与 MiniCPM-V 0.5B
+./run_examples.sh fastspeech2     # 开着桌面直接跑 TTS
+./run_examples.sh minicpm         # 开着桌面直接跑 MiniCPM-V 0.5B 图文问答
+```
 
 ---
 
@@ -141,7 +167,7 @@ sudo aifly-desktop-switch toggle
 
 ```bash
 # 生成源码发布包与 arm64 完整包到 dist/
-make package VERSION=v1.0.0
+make package VERSION=v1.1.0
 
 # 完全卸载并从 .orig_gfbg_backup 还原原系统脚本
 sudo ./scripts/uninstall.sh

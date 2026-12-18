@@ -8,9 +8,9 @@ TARGET := $(BUILD_DIR)/aifly-desktop-vo
 GUARD_LIB := $(BUILD_DIR)/libaifly_vo_guard.so
 PURE_TEST := $(BUILD_DIR)/npu_pure_test
 PREFIX ?= /usr/local
-VERSION ?= v1.0.0
+VERSION ?= v1.1.0
 
-.PHONY: all clean install uninstall package status
+.PHONY: all clean install uninstall package status examples
 
 all: $(TARGET) $(GUARD_LIB) $(PURE_TEST)
 
@@ -44,6 +44,9 @@ package:
 
 status:
 	bash scripts/aifly-desktop-switch status
+
+examples:
+	bash examples/modelzoo/build.sh
 
 clean:
 	rm -rf $(BUILD_DIR) dist
