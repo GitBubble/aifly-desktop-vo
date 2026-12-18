@@ -1,0 +1,8 @@
+# Orange Pi Ai Fly (Hi3403) desktop VO initialization mode.
+#
+#   decoupled : Use pure-kernel /usr/local/bin/aifly-desktop-vo (default).
+#               Desktop (Xorg/lightdm) and NPU/MPP inference coexist simultaneously
+#               without stopping the desktop.
+#   legacy    : Use original sample_gfbg 0 0 0 (monopolizes user-space MPP/NPU
+#               and enables its built-in GFBG_CAMERA v4l2loopback bridge).
+AIFLY_DESKTOP_MODE=decoupled

@@ -1,0 +1,353 @@
+#!/bin/bash
+# aifly-desktop-switch: One-click live & persistent mode switcher for
+# Orange Pi Ai Fly (Hi3403 / SS928V100).
+#
+# Modes:
+#   decoupled : Pure-kernel aifly-desktop-vo + lightdm/Xorg (desktop & NPU coexist)
+#   legacy    : Original sample_gfbg 0 0 0 + lightdm/Xorg (built-in GFBG_CAMERA bridge)
+#   toggle    : Switch to the opposite of the currently active mode
+#   status    : Display boot config, live daemon, display, and NPU readiness status
+#
+# Options:
+#   --force        Force re-apply even if already in target mode
+#   --no-camera    (legacy mode) Start sample_gfbg without GFBG_CAMERA=1
+#   --no-desktop   Do not start lightdm after switching VO holder
+#   --start-desktop Always start lightdm after switching VO holder
+
+set -euo pipefail
+
+CONFIG_FILE="/etc/default/aifly-desktop"
+VO_SERVICE="aifly-desktop-vo.service"
+LEGACY_UNIT="aifly-legacy-gfbg.service"
+VO_BIN="/usr/local/bin/aifly-desktop-vo"
+GFBG_BIN="sample_gfbg"
+
+FORCE=0
+LEGACY_CAMERA=1
+DESKTOP_ACTION="preserve" # preserve | start | skip
+CMD="status"
+
+usage() {
+    cat <<'EOF'
+Usage: aifly-desktop-switch <decoupled|legacy|toggle|status> [options]
+
+Commands:
+  decoupled      Switch live & at boot to pure-kernel aifly-desktop-vo (desktop + NPU coexist)
+  legacy         Switch live & at boot to original sample_gfbg (with GFBG_CAMERA bridge)
+  toggle         Toggle between decoupled and legacy modes
+  status         Show current boot config, active VO holder, display, and NPU status
+
+Options:
+  --force          Re-run switch even if already in target mode
+  --no-camera      (legacy only) Disable GFBG_CAMERA=1 when starting sample_gfbg
+  --no-desktop     Do not restart/start lightdm after switching
+  --start-desktop  Ensure lightdm is started after switching
+  -h, --help       Show this help message
+EOF
+}
+
+if [ $# -gt 0 ]; then
+    case "$1" in
+        decoupled|legacy|toggle|status)
+            CMD="$1"
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "[aifly-desktop-switch] Unknown command: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+fi
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --force) FORCE=1 ;;
+        --no-camera) LEGACY_CAMERA=0 ;;
+        --no-desktop) DESKTOP_ACTION="skip" ;;
+        --start-desktop) DESKTOP_ACTION="start" ;;
+        -h|--help) usage; exit 0 ;;
+        *)
+            echo "[aifly-desktop-switch] Unknown option: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+read_boot_mode() {
+    local mode="decoupled"
+    if [ -r "$CONFIG_FILE" ]; then
+        # shellcheck disable=SC1090
+        source "$CONFIG_FILE" 2>/dev/null || true
+        mode="${AIFLY_DESKTOP_MODE:-decoupled}"
+    fi
+    echo "$mode"
+}
+
+write_boot_mode() {
+    local mode="$1"
+    cat >"$CONFIG_FILE" <<EOF
+# Orange Pi Ai Fly (Hi3403) desktop VO initialization mode.
+# Managed by aifly-desktop-switch.
+#
+#   decoupled : Use pure-kernel /usr/local/bin/aifly-desktop-vo (desktop + NPU coexist)
+#   legacy    : Use original sample_gfbg 0 0 0 (monopolizes user-space MPP/NPU; GFBG_CAMERA bridge)
+AIFLY_DESKTOP_MODE=${mode}
+EOF
+}
+
+is_decoupled_running() {
+    systemctl is-active "$VO_SERVICE" >/dev/null 2>&1 || pgrep -x aifly-desktop-vo >/dev/null 2>&1
+}
+
+is_legacy_running() {
+    pgrep -x "$GFBG_BIN" >/dev/null 2>&1
+}
+
+ensure_mpp_ko_loaded() {
+    if ! lsmod | grep -q '^ot_vo\b'; then
+        local ko_dir="/lib/modules/$(uname -r)/hi3403_mpp_ko"
+        if [ -x "$ko_dir/load_hi3403" ] || [ -f "$ko_dir/load_hi3403" ]; then
+            echo "[aifly-desktop-switch] loading hi3403 kernel modules..."
+            (cd "$ko_dir" && bash load_hi3403 -i)
+            sleep 1
+        else
+            echo "[aifly-desktop-switch] ERROR: ot_vo.ko not loaded and $ko_dir/load_hi3403 missing" >&2
+            exit 1
+        fi
+    fi
+}
+
+wait_fb0_ready() {
+    local timeout_s="${1:-20}"
+    local i
+    for i in $(seq 1 "$timeout_s"); do
+        if [ "$(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null || echo 0)" = "32" ]; then
+            if dd if=/dev/fb0 of=/dev/null bs=4 count=1 2>/dev/null; then
+                return 0
+            fi
+        fi
+        sleep 1
+    done
+    return 1
+}
+
+stop_legacy_gfbg() {
+    if systemctl is-active "$LEGACY_UNIT" >/dev/null 2>&1; then
+        systemctl stop "$LEGACY_UNIT" >/dev/null 2>&1 || true
+    fi
+    if is_legacy_running; then
+        echo "[aifly-desktop-switch] stopping sample_gfbg..."
+        pkill -TERM -x "$GFBG_BIN" 2>/dev/null || true
+        local i
+        for i in $(seq 1 15); do
+            is_legacy_running || break
+            sleep 1
+        done
+        if is_legacy_running; then
+            echo "[aifly-desktop-switch] ERROR: sample_gfbg did not exit cleanly after 15s (reboot recommended)" >&2
+            exit 1
+        fi
+        sleep 1
+    fi
+}
+
+stop_decoupled_vo() {
+    if systemctl is-active "$VO_SERVICE" >/dev/null 2>&1; then
+        echo "[aifly-desktop-switch] stopping $VO_SERVICE..."
+        systemctl stop "$VO_SERVICE"
+    fi
+    if pgrep -x aifly-desktop-vo >/dev/null 2>&1; then
+        pkill -TERM -x aifly-desktop-vo 2>/dev/null || true
+        local i
+        for i in $(seq 1 10); do
+            pgrep -x aifly-desktop-vo >/dev/null 2>&1 || break
+            sleep 1
+        done
+    fi
+    sleep 1
+}
+
+print_status() {
+    local boot_mode live_mode lightdm_state npu_free="YES"
+    boot_mode="$(read_boot_mode)"
+    if is_decoupled_running && ! is_legacy_running; then
+        live_mode="decoupled (aifly-desktop-vo)"
+    elif is_legacy_running && ! is_decoupled_running; then
+        live_mode="legacy (sample_gfbg)"
+    elif is_decoupled_running && is_legacy_running; then
+        live_mode="CONFLICT (both running!)"
+    else
+        live_mode="stopped (none)"
+    fi
+
+    lightdm_state="$(systemctl is-active lightdm.service 2>/dev/null || echo inactive)"
+    if [ -e /proc/umap/vb_user ] || [ -e /proc/umap/sys_user ] || [ -e /proc/umap/svp_npu ]; then
+        npu_free="NO (occupied by user-space MPP process)"
+    fi
+
+    echo "=== AiFly Desktop/NPU Mode Status ==="
+    echo "Boot config ($CONFIG_FILE): $boot_mode"
+    echo "Live VO holder             : $live_mode"
+    echo "lightdm.service            : $lightdm_state"
+    echo "User-space NPU/MPP free    : $npu_free"
+    if [ -r /proc/umap/gfbg0 ]; then
+        local open_cnt show_st gfx_en res
+        open_cnt="$(awk -F: '/open_count/{gsub(/ /,"",$2); print $2; exit}' /proc/umap/gfbg0)"
+        show_st="$(awk -F: '/show_state/{gsub(/ /,"",$2); print $2; exit}' /proc/umap/gfbg0)"
+        gfx_en="$(awk -F: '/graphic_enable/{gsub(/ /,"",$2); print $2; exit}' /proc/umap/gfbg0)"
+        res="$(awk -F: '/xres, yres/{gsub(/^ +/,"",$2); print $2; exit}' /proc/umap/gfbg0)"
+        echo "GFBG0 (/dev/fb0)           : open=$open_cnt show=$show_st graphic_enable=$gfx_en res=$res"
+    fi
+    if [ -r /proc/umap/hdmi0 ]; then
+        local hdmi_run phy_out
+        hdmi_run="$(awk -F: '/run status/{sub(/^ +/,"",$3); print $3; exit}' /proc/umap/hdmi0 2>/dev/null || true)"
+        phy_out="$(grep -o 'phy output enable[[:space:]]*:[[:space:]]*[A-Z]*' /proc/umap/hdmi0 2>/dev/null | head -1 || true)"
+        echo "HDMI0 (/dev/hdmi)          : run=${hdmi_run:-unknown} ${phy_out}"
+    fi
+}
+
+if [ "$CMD" = "status" ]; then
+    print_status
+    exit 0
+fi
+
+if [ "$(id -u)" != "0" ]; then
+    echo "[aifly-desktop-switch] must run as root (try: sudo $0 $CMD)" >&2
+    exit 1
+fi
+
+if [ "$CMD" = "toggle" ]; then
+    if is_decoupled_running && ! is_legacy_running; then
+        CMD="legacy"
+    else
+        CMD="decoupled"
+    fi
+    echo "[aifly-desktop-switch] toggling to: $CMD"
+fi
+
+WAS_LIGHTDM=0
+if systemctl is-active lightdm.service >/dev/null 2>&1; then
+    WAS_LIGHTDM=1
+fi
+
+should_start_lightdm() {
+    case "$DESKTOP_ACTION" in
+        start) return 0 ;;
+        skip) return 1 ;;
+        *) [ "$WAS_LIGHTDM" = "1" ] ;;
+    esac
+}
+
+if [ "$CMD" = "decoupled" ]; then
+    if [ ! -x "$VO_BIN" ]; then
+        echo "[aifly-desktop-switch] ERROR: $VO_BIN not installed (run install.sh first)" >&2
+        exit 1
+    fi
+    ensure_mpp_ko_loaded
+    write_boot_mode "decoupled"
+
+    if [ "$FORCE" = "0" ] && is_decoupled_running && ! is_legacy_running; then
+        echo "[aifly-desktop-switch] already running in decoupled mode (boot config synced)."
+        print_status
+        exit 0
+    fi
+
+    if [ "$WAS_LIGHTDM" = "1" ]; then
+        echo "[aifly-desktop-switch] stopping lightdm.service..."
+        systemctl stop lightdm.service
+    fi
+    stop_legacy_gfbg
+    stop_decoupled_vo
+
+    if [ -e /proc/umap/vb_user ] || [ -e /proc/umap/sys_user ]; then
+        echo "[aifly-desktop-switch] WARNING: another user-space MPP process is still active in /proc/umap" >&2
+    fi
+
+    echo "[aifly-desktop-switch] starting $VO_SERVICE..."
+    systemctl start "$VO_SERVICE"
+    if ! wait_fb0_ready 15; then
+        echo "[aifly-desktop-switch] ERROR: /dev/fb0 did not become ready in time" >&2
+        systemctl status "$VO_SERVICE" --no-pager || true
+        exit 1
+    fi
+
+    if should_start_lightdm; then
+        echo "[aifly-desktop-switch] starting lightdm.service..."
+        systemctl start lightdm.service
+        sleep 2
+    fi
+
+    echo "[aifly-desktop-switch] switched to DECOUPLED mode successfully!"
+    print_status
+    exit 0
+fi
+
+if [ "$CMD" = "legacy" ]; then
+    GFBG_PATH="$(command -v "$GFBG_BIN" || true)"
+    if [ -z "$GFBG_PATH" ]; then
+        echo "[aifly-desktop-switch] ERROR: $GFBG_BIN not found in PATH" >&2
+        exit 1
+    fi
+    ensure_mpp_ko_loaded
+    write_boot_mode "legacy"
+
+    if [ "$FORCE" = "0" ] && is_legacy_running && ! is_decoupled_running; then
+        echo "[aifly-desktop-switch] already running in legacy mode (boot config synced)."
+        print_status
+        exit 0
+    fi
+
+    if [ "$WAS_LIGHTDM" = "1" ]; then
+        echo "[aifly-desktop-switch] stopping lightdm.service..."
+        systemctl stop lightdm.service
+    fi
+    stop_decoupled_vo
+    stop_legacy_gfbg
+
+    echo "[aifly-desktop-switch] starting legacy $GFBG_PATH 0 0 0 (camera=$LEGACY_CAMERA)..."
+    if command -v systemd-run >/dev/null 2>&1; then
+        systemctl reset-failed "$LEGACY_UNIT" 2>/dev/null || true
+        if [ "$LEGACY_CAMERA" = "1" ]; then
+            systemd-run --unit="$LEGACY_UNIT" --collect \
+                --description="AiFly Legacy sample_gfbg Desktop Daemon" \
+                --setenv=GFBG_QUICK_EXIT=1 \
+                --setenv=GFBG_CAMERA=1 \
+                --setenv=GFBG_CAMERA_SNS=sc4336 \
+                "$GFBG_PATH" 0 0 0 >/dev/null
+        else
+            systemd-run --unit="$LEGACY_UNIT" --collect \
+                --description="AiFly Legacy sample_gfbg Desktop Daemon" \
+                --setenv=GFBG_QUICK_EXIT=1 \
+                "$GFBG_PATH" 0 0 0 >/dev/null
+        fi
+    else
+        if [ "$LEGACY_CAMERA" = "1" ]; then
+            nohup setsid env GFBG_QUICK_EXIT=1 GFBG_CAMERA=1 GFBG_CAMERA_SNS=sc4336 \
+                "$GFBG_PATH" 0 0 0 >/dev/null 2>&1 </dev/null &
+        else
+            nohup setsid env GFBG_QUICK_EXIT=1 "$GFBG_PATH" 0 0 0 >/dev/null 2>&1 </dev/null &
+        fi
+    fi
+
+    if ! wait_fb0_ready 30; then
+        echo "[aifly-desktop-switch] ERROR: /dev/fb0 did not become ready under legacy sample_gfbg" >&2
+        exit 1
+    fi
+
+    if should_start_lightdm; then
+        echo "[aifly-desktop-switch] starting lightdm.service..."
+        systemctl start lightdm.service
+        sleep 2
+    fi
+
+    echo "[aifly-desktop-switch] switched to LEGACY mode successfully!"
+    print_status
+    exit 0
+fi

@@ -1,0 +1,25 @@
+#!/bin/bash
+# aifly-npu-run: Run unmodified Hi3403 SDK/MPP/NPU binaries alongside the live
+# decoupled desktop without stopping lightdm/Xorg.
+#
+# Preloads libaifly_vo_guard.so so user-space libot_vo.so (called inside
+# SDK_init/SDK_exit) does not reset VDP hardware or shut down VO CRG clocks
+# while kernel-mode aifly-desktop-vo owns the desktop display.
+#
+# Note: Pure svp_acl_init() applications that do not link/call libot_vo.so
+# do not even need this wrapper and can run directly.
+set -u
+
+if [ $# -eq 0 ]; then
+    echo "Usage: $0 <command> [args...]" >&2
+    exit 2
+fi
+
+GUARD_LIB="/usr/local/lib/libaifly_vo_guard.so"
+if [ ! -r "$GUARD_LIB" ]; then
+    echo "[aifly-npu-run] missing $GUARD_LIB" >&2
+    exit 1
+fi
+
+export LD_PRELOAD="${GUARD_LIB}${LD_PRELOAD:+:$LD_PRELOAD}"
+exec "$@"

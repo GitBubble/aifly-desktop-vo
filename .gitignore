@@ -1,0 +1,8 @@
+build/
+dist/
+*.o
+*.so
+aifly-desktop-vo
+npu_pure_test
+*~
+*.swp
