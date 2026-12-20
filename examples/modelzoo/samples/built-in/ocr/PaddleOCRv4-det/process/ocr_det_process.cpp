@@ -97,12 +97,10 @@ namespace Infer {
                 LOG(ERROR) << "Null pointer detected";
                 return FAILED;
             }
-#if defined(PADDLEOCR_DET_HI3516CV610)
-            // copy_n counts float elements; width already gives the element count.
+            // copy_n counts float elements (not bytes); width already gives the element count.
+            // Previously non-Hi3516CV610 passed (width * dataSize), overflowing inBuf by 4x
+            // and corrupting aclrtMalloc heap metadata on DLite (NNN) teardown.
             std::copy_n(srcPtr, width, destPtr);
-#else
-            std::copy_n(srcPtr, width * dataSize, destPtr);
-#endif
         }
         return SUCCESS;
     }

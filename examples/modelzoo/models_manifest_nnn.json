@@ -1,0 +1,1340 @@
+{
+  "soc": "Hi3403V100 / SS928V100",
+  "engine": "NNN",
+  "core": "DLite (4.8 TOPS, IMOD .om, libascendcl.so)",
+  "portal_mirror": "https://gitbubble.github.io/hisilicon-developer-portal-mirror/",
+  "upstream_repo": "https://gitcode.com/HiSpark/modelzoo",
+  "model_count": 43,
+  "models": [
+    {
+      "id": "fastspeech2",
+      "name": "FastSpeech2",
+      "category": "audio",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/audio/FastSpeech2",
+      "cmake_target": "mz_fastspeech2_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-fastspeech2",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-fastspeech2/resolve/main/fastspeech_hifigan_en_nnn.om",
+          "path": "model_nnn/fastspeech_hifigan_en.om",
+          "is_zip": false,
+          "size_bytes": 77109299,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [
+        {
+          "url": "https://hf-mirror.com/spaces/NeuSpeech/FastSpeech2/resolve/main/lexicon/librispeech-lexicon.txt",
+          "fallback_url": "https://raw.githubusercontent.com/ming024/FastSpeech2/master/lexicon/librispeech-lexicon.txt",
+          "path": "data/lexicon/librispeech-lexicon.txt",
+          "is_zip": false
+        }
+      ],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/fastspeech_hifigan_en.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "chinese-clip",
+      "name": "Chinese-CLIP",
+      "category": "multimodal",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/Chinese-CLIP",
+      "cmake_target": "mz_chinese_clip_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-chinese-clip",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-chinese-clip/resolve/main/clip_img_FP16_Hi3403V100-NNN.om",
+          "path": "model_nnn/clip_img.om",
+          "is_zip": false,
+          "size_bytes": 174238255,
+          "quantization": "FP16"
+        },
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-chinese-clip/resolve/main/clip_text_FP16_Hi3403V100-NNN.om",
+          "path": "model_nnn/clip_text.om",
+          "is_zip": false,
+          "size_bytes": 208228024,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "-a",
+          "../src/acl.json",
+          "-j",
+          "../model_nnn/clip_img.om",
+          "-t",
+          "../model_nnn/clip_text.om"
+        ]
+      }
+    },
+    {
+      "id": "densenet121",
+      "name": "DenseNet121",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/DenseNet121",
+      "cmake_target": "mz_densenet121_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-densenet121",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-densenet121/resolve/main/densenet121_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/densenet121.om",
+          "is_zip": false,
+          "size_bytes": 19243606,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/densenet121.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "efficientnetv2",
+      "name": "EfficientNetV2",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/EfficientNetV2",
+      "cmake_target": "mz_efficientnetv2_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-efficientnetv2",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-efficientnetv2/resolve/main/efficientnetv2_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/efficientnetv2.om",
+          "is_zip": false,
+          "size_bytes": 37821853,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/efficientnetv2.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "inceptionv3",
+      "name": "InceptionV3",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/InceptionV3",
+      "cmake_target": "mz_inceptionv3_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-inceptionv3",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-inceptionv3/resolve/main/InceptionV3_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/InceptionV3.om",
+          "is_zip": false,
+          "size_bytes": 53381205,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/InceptionV3.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "mobilenetv2",
+      "name": "MobileNetV2",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/MobileNetV2",
+      "cmake_target": "mz_mobilenetv2_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-mobilenetv2",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-mobilenetv2/resolve/main/mobileNetV2_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/mobileNetV2.om",
+          "is_zip": false,
+          "size_bytes": 9573920,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/mobileNetV2.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "resnet101",
+      "name": "ResNet101",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/ResNet101",
+      "cmake_target": "mz_resnet101_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-resnet101",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-resnet101/resolve/main/resnet101.om",
+          "path": "model_nnn/resnet101.om",
+          "is_zip": false,
+          "size_bytes": 90570588,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/resnet101.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "resnet50",
+      "name": "ResNet50",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/ResNet50",
+      "cmake_target": "mz_resnet50_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-resnet50",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-resnet50/resolve/main/resnet50_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/resnet50.om",
+          "is_zip": false,
+          "size_bytes": 51971280,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/resnet50.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "seresnet50",
+      "name": "SE-ResNet50",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/SEResNet50",
+      "cmake_target": "mz_seresnet50_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-se-resnet50",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-se-resnet50/resolve/main/seresnet50_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/seresnet50.om",
+          "is_zip": false,
+          "size_bytes": 58198016,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/seresnet50.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "shufflenetv2",
+      "name": "ShuffleNetV2",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/ShuffleNetV2",
+      "cmake_target": "mz_shufflenetv2_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-shufflenetv2",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-shufflenetv2/resolve/main/shufflenetv2_dlite_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/shufflenetv2.om",
+          "is_zip": false,
+          "size_bytes": 6701315,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/shufflenetv2.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "squeezenet1_1",
+      "name": "SqueezeNet1_1",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/SqueezeNet1_1",
+      "cmake_target": "mz_squeezenet1_1_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-squeezenet1-1",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-squeezenet1-1/resolve/main/squeezenet_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/squeezenet.om",
+          "is_zip": false,
+          "size_bytes": 2856757,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/squeezenet.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "swin-transformer",
+      "name": "Swin-Transformer",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/Swin-Transformer",
+      "cmake_target": "mz_swin_transformer_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-swin-transformer",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-swin-transformer/resolve/main/swin_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/swin.om",
+          "is_zip": false,
+          "size_bytes": 62380441,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/swin.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "vgg16",
+      "name": "VGG16",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/VGG16",
+      "cmake_target": "mz_vgg16_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-vgg16",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-vgg16/resolve/main/vgg16_fp16_Hi3403V100-NNN.om",
+          "path": "model_nnn/vgg16.om",
+          "is_zip": false,
+          "size_bytes": 277334329,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/vgg16.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "vit-b-16",
+      "name": "Vit-B-16",
+      "category": "classification",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/classification/Vit-B-16",
+      "cmake_target": "mz_vit_b_16_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-vit-b-16",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-vit-b-16/resolve/main/vit_base_patch16_224_FP16_Hi3403V100-NNN.om",
+          "path": "model_nnn/vit_base_patch16_224.om",
+          "is_zip": false,
+          "size_bytes": 174953970,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/vit_base_patch16_224.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "crowdcount",
+      "name": "CrowdCount",
+      "category": "count",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/count/CrowdCount",
+      "cmake_target": "mz_crowdcount_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-crowdcount",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-crowdcount/resolve/main/mscnn_model_dlite.om",
+          "path": "model_nnn/mscnn_model.om",
+          "is_zip": false,
+          "size_bytes": 70287392,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/mscnn_model.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "depth-anything-v2",
+      "name": "Depth-Anything-v2",
+      "category": "depth",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/depth/Depth-Anything-v2",
+      "cmake_target": "mz_depth_anything_v2_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-depth-anything-v2",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-depth-anything-v2/resolve/main/depthanything.om",
+          "path": "model_nnn/depthanything.om",
+          "is_zip": false,
+          "size_bytes": 53281295,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/depthanything.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "pfld_ghostone",
+      "name": "PFLD_GhostOne",
+      "category": "detection",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/detection/PFLD_GhostOne",
+      "cmake_target": "mz_pfld_ghostone_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-pfld-ghostone",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-pfld-ghostone/resolve/main/pfld_3403_nnn_fp16_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/pfld.om",
+          "is_zip": false,
+          "size_bytes": 3358002,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/pfld.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov4",
+      "name": "YOLOv4",
+      "category": "detection",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/detection/yolov4",
+      "cmake_target": "mz_yolov4_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov4",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov4/resolve/main/yolov4_dlite_fp16.om",
+          "path": "model_nnn/yolov4.om",
+          "is_zip": false,
+          "size_bytes": 132169974,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov4.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "crnn",
+      "name": "CRNN",
+      "category": "ocr",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/ocr/CRNN",
+      "cmake_target": "mz_crnn_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-crnn",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-crnn/resolve/main/crnn_nnn.om",
+          "path": "model_nnn/crnn.om",
+          "is_zip": false,
+          "size_bytes": 17254596,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/crnn.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "paddleocrv4-det",
+      "name": "PaddleOCRv4-det",
+      "category": "ocr",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/ocr/PaddleOCRv4-det",
+      "cmake_target": "mz_paddleocrv4_det_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-paddleocrv4-det",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-paddleocrv4-det/resolve/main/det_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/det.om",
+          "is_zip": false,
+          "size_bytes": 17016140,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/det.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "paddleocrv4-rec",
+      "name": "PaddleOCRv4-rec",
+      "category": "ocr",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/ocr/PaddleOCRv4-rec",
+      "cmake_target": "mz_paddleocrv4_rec_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-paddleocrv4-rec",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-paddleocrv4-rec/resolve/main/rec_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/rec.om",
+          "is_zip": false,
+          "size_bytes": 24821144,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/rec.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "superpoint",
+      "name": "SuperPoint",
+      "category": "point",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/point/SuperPoint",
+      "cmake_target": "mz_superpoint_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-superpoint",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-superpoint/resolve/main/superpoint_bs1_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/superpoint_bs1.om",
+          "is_zip": false,
+          "size_bytes": 2917579,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/superpoint_bs1.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "hrnet",
+      "name": "HRNet",
+      "category": "pose",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/pose/HRNet",
+      "cmake_target": "mz_hrnet_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-hrnet",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-hrnet/resolve/main/hrnet_512_768_fp16_Hi3403V100-NNN.om",
+          "path": "model_nnn/hrnet_512_768.om",
+          "is_zip": false,
+          "size_bytes": 62484920,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/hrnet_512_768.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "facenet",
+      "name": "FaceNet",
+      "category": "recognition",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/recognition/FaceNet",
+      "cmake_target": "mz_facenet_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-facenet",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-facenet/resolve/main/facenet_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/facenet_vggface2.om",
+          "is_zip": false,
+          "size_bytes": 48742196,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/facenet_vggface2.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "siamese-network",
+      "name": "Siamese Network",
+      "category": "recognition",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/recognition/SiameseNetwork",
+      "cmake_target": "mz_siamese_network_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-siamese-network",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-siamese-network/resolve/main/siamese_network_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/siamese_network.om",
+          "is_zip": false,
+          "size_bytes": 82718819,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/siamese_network.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "tinysam",
+      "name": "TinySam",
+      "category": "segmentation",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/segmentation/TinySam",
+      "cmake_target": "mz_tinysam_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-tinysam",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-tinysam/resolve/main/image_encoder_deploy_model.om",
+          "path": "model_nnn/image_encoder_deploy_model.om",
+          "is_zip": false,
+          "size_bytes": 19657113,
+          "quantization": "FP16"
+        },
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-tinysam/resolve/main/prompt_encoder_deploy_model.om",
+          "path": "model_nnn/prompt_encoder_deploy_model.om",
+          "is_zip": false,
+          "size_bytes": 137934,
+          "quantization": "FP16"
+        },
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-tinysam/resolve/main/mask_decoder_deploy_model.om",
+          "path": "model_nnn/mask_decoder_deploy_model.om",
+          "is_zip": false,
+          "size_bytes": 10850475,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "../data/file_list_1.json",
+          "../data/images",
+          "../model_nnn/image_encoder_deploy_model.om:../model_nnn/prompt_encoder_deploy_model.om:../model_nnn/mask_decoder_deploy_model.om"
+        ]
+      }
+    },
+    {
+      "id": "vdsr",
+      "name": "VDSR",
+      "category": "super_resolution",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/super_resolution/VDSR",
+      "cmake_target": "mz_vdsr_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-vdsr",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-vdsr/resolve/main/vdsr_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/vdsr.om",
+          "is_zip": false,
+          "size_bytes": 1851043,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/vdsr.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "deepsort",
+      "name": "DeepSort",
+      "category": "tracking",
+      "license": "Apache-2.0",
+      "sample_dir": "built-in/tracking/deepsort",
+      "cmake_target": "mz_deepsort_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-deepsort",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-deepsort/resolve/main/yolov5s_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/yolov5s.om",
+          "is_zip": false,
+          "size_bytes": 16172192,
+          "quantization": "FP16"
+        },
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-deepsort/resolve/main/reid_net_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0.om",
+          "path": "model_nnn/reid_net.om",
+          "is_zip": false,
+          "size_bytes": 22616799,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "../model_nnn/yolov5s.om",
+          "../model_nnn/reid_net.om",
+          "../data/test_frames",
+          "../data/deepsort.json"
+        ]
+      }
+    },
+    {
+      "id": "unet",
+      "name": "UNet",
+      "category": "segmentation",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/UNet",
+      "cmake_target": "mz_unet_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-unet",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-unet/resolve/main/unet_f16_Hi3403V100-NNN.om",
+          "path": "model_nnn/unet.om",
+          "is_zip": false,
+          "size_bytes": 62653952,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/unet.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolo11s",
+      "name": "YOLO11s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolo11s",
+      "cmake_target": "mz_yolo11s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolo11s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolo11s/resolve/main/yolo11s3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolo11s.om",
+          "is_zip": false,
+          "size_bytes": 21529146,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolo11s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolo11s-pose",
+      "name": "YOLO11s-pose",
+      "category": "pose",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolo11s-pose",
+      "cmake_target": "mz_yolo11s_pose_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolo11s-pose",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolo11s-pose/resolve/main/yolo11s-pose_Hi3403_NNN_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolo11s-pose.om",
+          "is_zip": false,
+          "size_bytes": 23026919,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolo11s-pose.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolo11s-seg",
+      "name": "YOLO11s-seg",
+      "category": "segmentation",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolo11s-seg",
+      "cmake_target": "mz_yolo11s_seg_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolo11s-seg",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolo11s-seg/resolve/main/yolo11s-seg_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolo11s-seg.om",
+          "is_zip": false,
+          "size_bytes": 23119621,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolo11s-seg.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolo26s",
+      "name": "YOLO26s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolo26s",
+      "cmake_target": "mz_yolo26s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolo26s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolo26s/resolve/main/yolo26s_Hi3403_NNN_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolo26s.om",
+          "is_zip": false,
+          "size_bytes": 22128438,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolo26s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov10s",
+      "name": "YOLOv10s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov10s",
+      "cmake_target": "mz_yolov10s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov10s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov10s/resolve/main/yolov10s_Hi3403_NNN_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolov10s.om",
+          "is_zip": false,
+          "size_bytes": 19193314,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolov10s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov3",
+      "name": "YOLOv3",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov3",
+      "cmake_target": "mz_yolov3_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov3",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov3/resolve/main/yolov3_FP16_Hi3403V100-NNN.om",
+          "path": "model_nnn/yolov3.om",
+          "is_zip": false,
+          "size_bytes": 125720029,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov3.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov5",
+      "name": "YOLOv5s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov5",
+      "cmake_target": "mz_yolov5_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov5s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov5s/resolve/main/yolov5s_FP16_Hi3403V100-NNN.om",
+          "path": "model_nnn/yolov5s.om",
+          "is_zip": false,
+          "size_bytes": 15768836,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov5s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov6s",
+      "name": "YOLOv6s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov6s",
+      "cmake_target": "mz_yolov6s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov6s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov6s/resolve/main/yolov6s_dlite_fp16.om",
+          "path": "model_nnn/yolov6s.om",
+          "is_zip": false,
+          "size_bytes": 38491258,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov6s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov7",
+      "name": "YOLOv7",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov7",
+      "cmake_target": "mz_yolov7_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov7",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov7/resolve/main/yolov7_fp16_Hi3403V100-NNN.om",
+          "path": "model_nnn/yolov7.om",
+          "is_zip": false,
+          "size_bytes": 76198091,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov7.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov8s",
+      "name": "YOLOv8s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov8s",
+      "cmake_target": "mz_yolov8s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov8s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov8s/resolve/main/yolov8s_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolov8s.om",
+          "is_zip": false,
+          "size_bytes": 24041690,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov8s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov8s-obb",
+      "name": "YOLOv8s-OBB",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov8s-obb",
+      "cmake_target": "mz_yolov8s_obb_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov8s-obb",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov8s-obb/resolve/main/yolov8s_obb_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolov8s-obb.om",
+          "is_zip": false,
+          "size_bytes": 25012396,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolov8s-obb.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov8s-seg",
+      "name": "YOLOv8s-seg",
+      "category": "segmentation",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov8s-seg",
+      "cmake_target": "mz_yolov8s_seg_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov8s-seg",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov8s-seg/resolve/main/yolov8s-seg_dlite_fp16.om",
+          "path": "model_nnn/yolov8s-seg.om",
+          "is_zip": false,
+          "size_bytes": 25678118,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--acl",
+          "../src/acl.json",
+          "--model",
+          "../model_nnn/yolov8s-seg.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov8s-world",
+      "name": "Yolov8s-World",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov8s-world",
+      "cmake_target": "mz_yolov8s_world_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov8s-world",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov8s-world/resolve/main/yolov8s-worldv2_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolov8s-worldv2.om",
+          "is_zip": false,
+          "size_bytes": 28145674,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov8s-world/resolve/main/text_feature.zip",
+          "path": "data",
+          "is_zip": true,
+          "expected_file": "data/text_feature.bin"
+        }
+      ],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolov8s-worldv2.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    },
+    {
+      "id": "yolov9s",
+      "name": "YOLOv9s",
+      "category": "detection",
+      "license": "GPL-3.0",
+      "sample_dir": "samples_GPL/built-in/yolov9s",
+      "cmake_target": "mz_yolov9s_nnn",
+      "hf_repo": "shadow-cann/hispark-modelzoo-yolov9s",
+      "om_downloads": [
+        {
+          "url": "https://hf-mirror.com/shadow-cann/hispark-modelzoo-yolov9s/resolve/main/yolov9s_3403_nnn_%E6%AD%A4%E6%96%87%E4%BB%B6%E4%BB%85%E4%BE%9B%E5%AD%A6%E4%B9%A0%E8%AF%84%E4%BC%B0%EF%BC%8C%E5%95%86%E7%94%A8%E9%9C%80%E8%81%94%E7%B3%BB%E5%8E%9F%E4%BD%9C%E8%80%85%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83.om",
+          "path": "model_nnn/yolov9s.om",
+          "is_zip": false,
+          "size_bytes": 18915907,
+          "quantization": "FP16"
+        }
+      ],
+      "aux_downloads": [],
+      "run": {
+        "cwd": "out",
+        "cmd": [
+          "./main_nnn",
+          "--model",
+          "../model_nnn/yolov9s.om",
+          "--input",
+          "../data/file_list_1.json"
+        ]
+      }
+    }
+  ]
+}

@@ -26,8 +26,10 @@ cp -a "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$ROOT_DIR/Makefile" \
 if [ -d "$ROOT_DIR/examples" ]; then
     tar -C "$ROOT_DIR" \
         --exclude='examples/modelzoo/build' \
+        --exclude='examples/modelzoo/dlite_compat/work' \
         --exclude='*/out' \
         --exclude='*.om' \
+        --exclude='*.ko' \
         --exclude='*.part' \
         --exclude='token_emb.bin' \
         --exclude='rotary_position_emb0.bin' \
@@ -55,12 +57,18 @@ cp -a "$ROOT_DIR/build/aifly-desktop-vo" \
       "$ROOT_DIR/build/npu_pure_test" \
       "$STAGE_SRC/$PKG_NAME/build/"
 
+if [ -f "$ROOT_DIR/examples/modelzoo/build/libaifly_dlite_mmz_compat.so" ]; then
+    mkdir -p "$STAGE_SRC/$PKG_NAME/examples/modelzoo/build"
+    cp -a "$ROOT_DIR/examples/modelzoo/build/libaifly_dlite_mmz_compat.so" \
+          "$STAGE_SRC/$PKG_NAME/examples/modelzoo/build/"
+fi
+
 if [ -d "$ROOT_DIR/examples/modelzoo/samples" ]; then
     while IFS= read -r bin; do
         rel="${bin#${ROOT_DIR}/}"
         mkdir -p "$STAGE_SRC/$PKG_NAME/$(dirname "$rel")"
         cp -a "$bin" "$STAGE_SRC/$PKG_NAME/$rel"
-    done < <(find "$ROOT_DIR/examples/modelzoo/samples" \( -path "*/out/main" -o -path "*/out/perf_test" \) -type f -executable | sort)
+    done < <(find "$ROOT_DIR/examples/modelzoo/samples" \( -path "*/out/main" -o -path "*/out/perf_test" -o -path "*/out/main_nnn" -o -path "*/out/perf_test_nnn" \) -type f -executable | sort)
 fi
 
 BUNDLE_TAR="$DIST_DIR/${PKG_NAME}-arm64-bundle.tar.gz"

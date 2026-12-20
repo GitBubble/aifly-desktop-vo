@@ -2,7 +2,10 @@ build/
 dist/
 *.o
 *.so
+*.ko
 *.part
+__pycache__/
+*.pyc
 aifly-desktop-vo
 npu_pure_test
 *~
@@ -10,8 +13,10 @@ npu_pure_test
 
 # ModelZoo build artifacts, downloaded weights, and runtime outputs
 examples/modelzoo/build/
+examples/modelzoo/dlite_compat/work/
 examples/modelzoo/samples/**/out/
 examples/modelzoo/samples/**/model/*.om
+examples/modelzoo/samples/**/model_nnn/*.om
 examples/modelzoo/samples/**/data/token_emb.bin
 examples/modelzoo/samples/**/data/rotary_position_emb*.bin
 examples/modelzoo/samples/**/data/text_feature.bin

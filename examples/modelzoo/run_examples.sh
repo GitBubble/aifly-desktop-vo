@@ -2,9 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MANIFEST="${SCRIPT_DIR}/models_manifest.json"
 
-exec python3 - "${SCRIPT_DIR}" "${MANIFEST}" "$@" << 'PYEOF'
+exec python3 - "${SCRIPT_DIR}" "$@" << 'PYEOF'
 import json
 import os
 import subprocess
@@ -12,9 +11,24 @@ import sys
 import time
 
 script_dir = sys.argv[1]
-manifest_path = sys.argv[2]
-args = sys.argv[3:]
+raw_args = sys.argv[2:]
 
+engine = "svp_nnn"
+args = []
+i = 0
+while i < len(raw_args):
+    if raw_args[i] == "--engine" and i + 1 < len(raw_args):
+        engine = raw_args[i + 1].lower()
+        i += 2
+    else:
+        args.append(raw_args[i])
+        i += 1
+
+if engine not in ("svp_nnn", "nnn"):
+    print(f"[ERROR] Invalid --engine '{engine}'. Expected svp_nnn or nnn.", file=sys.stderr)
+    sys.exit(1)
+
+manifest_path = os.path.join(script_dir, "models_manifest.json" if engine == "svp_nnn" else "models_manifest_nnn.json")
 with open(manifest_path, "r", encoding="utf-8") as f:
     manifest = json.load(f)
 
@@ -23,9 +37,10 @@ by_id = {m["id"]: m for m in models}
 
 if not args or args[0] in ("-h", "--help"):
     print("Usage:")
-    print("  ./run_examples.sh --list              # List all 48 supported Hi3403 SVP_NNN models")
-    print("  ./run_examples.sh all                 # Run all 48 examples sequentially")
-    print("  ./run_examples.sh <id1> [id2 ...]     # Run selected examples (e.g. fastspeech2 minicpm yolov8s)")
+    print("  ./run_examples.sh [--engine svp_nnn|nnn] --list")
+    print("  ./run_examples.sh [--engine svp_nnn|nnn] all")
+    print("  ./run_examples.sh [--engine svp_nnn|nnn] <id1> [id2 ...]")
+    print("Defaults to --engine svp_nnn (DPICO, 48 models); use --engine nnn for DLite (43 models).")
     sys.exit(0)
 
 if args[0] == "--list":
@@ -40,7 +55,7 @@ else:
     for a in args:
         k = a.lower()
         if k not in by_id:
-            print(f"[ERROR] Unknown model id: {a}", file=sys.stderr)
+            print(f"[ERROR] Unknown {engine.upper()} model id: {a}", file=sys.stderr)
             sys.exit(1)
         selected.append(by_id[k])
 
@@ -55,7 +70,7 @@ for idx, m in enumerate(selected, 1):
     os.makedirs(os.path.join(sdir, "out", "result", "img"), exist_ok=True)
     os.makedirs(os.path.join(sdir, "out", "result", "wav"), exist_ok=True)
     os.makedirs(os.path.join(sdir, "data", "preprocess", "bin"), exist_ok=True)
-    print(f"\n=== [{idx:02d}/{len(selected):02d}] {m['id']} ({m['name']}) ===")
+    print(f"\n=== [{engine.upper()} {idx:02d}/{len(selected):02d}] {m['id']} ({m['name']}) ===")
     print(f"  cwd: {cwd}")
     print(f"  cmd: {' '.join(cmd)}")
     t0 = time.monotonic()
@@ -68,7 +83,7 @@ for idx, m in enumerate(selected, 1):
         print(f"  [FAIL] {m['id']} exited {res.returncode} in {dt:.2f}s", file=sys.stderr)
         failed.append((m["id"], res.returncode))
 
-print(f"\n=== Summary: {passed}/{len(selected)} passed ===")
+print(f"\n=== [{engine.upper()}] Summary: {passed}/{len(selected)} passed ===")
 if failed:
     for mid, rc in failed:
         print(f"  FAIL: {mid} (rc={rc})", file=sys.stderr)

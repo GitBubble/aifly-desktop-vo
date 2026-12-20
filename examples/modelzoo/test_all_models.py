@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Live-test all Hi3403 SVP_NNN ModelZoo examples sequentially on the board
-while verifying 1080p desktop VO/HDMI/GFBG stability and MMZ memory health.
+Live-test Hi3403 DPICO (SVP_NNN) or DLite (NNN) ModelZoo examples sequentially
+on the board while verifying 1080p desktop VO/HDMI/GFBG stability and MMZ memory health.
 """
 
 import argparse
@@ -18,7 +18,7 @@ FATAL_PATTERNS = [
     re.compile(r"\bfail to (load|infer|parse|init|unload)\b", re.I),
     re.compile(r"\bERROR\b.*(fail|cannot|invalid|empty|not found|open)", re.I),
     re.compile(r"\[ERROR\]", re.I),
-    re.compile(r"svp_acl_.*failed", re.I),
+    re.compile(r"(?:svp_)?acl_?[a-z]*.*failed", re.I),
     re.compile(r"Segmentation fault|Aborted|Traceback \(most recent call last\)", re.I),
 ]
 
@@ -54,28 +54,24 @@ def check_desktop_alive() -> tuple:
 
 def extract_metrics(output: str, wall_s: float) -> dict:
     info = {"wall_s": round(wall_s, 3), "metric": ""}
-    # MiniCPM specific: Avg TTFT:527 ms; TPS: 5.37635 token/s
     ttft = re.search(r"Avg TTFT\s*:\s*([\d.]+)\s*ms", output)
     tps = re.search(r"(?:Avg Speed|TPS)\s*:\s*([\d.]+)\s*token/s", output)
     if ttft and tps:
         info["metric"] = f"TTFT {float(ttft.group(1)):.0f} ms, {float(tps.group(1)):.2f} tok/s"
         return info
 
-    # ACT specific: model_infer_ms=37.004
     act_ms = re.findall(r"model_infer_ms=([\d.]+)", output)
     if act_ms:
         v = float(act_ms[-1])
         info["metric"] = f"{v:.2f} ms, {1000.0/v:.1f} FPS"
         return info
 
-    # Standard ModelZoo: execution time: 23.55ms, frame rate: 42.46fps
     exec_m = re.findall(r"execution time:\s*([\d.]+)\s*ms,\s*frame rate:\s*([\d.]+)\s*fps", output, re.I)
     if exec_m:
         ms_v, fps_v = float(exec_m[-1][0]), float(exec_m[-1][1])
         info["metric"] = f"{ms_v:.2f} ms, {fps_v:.1f} FPS"
         return info
 
-    # DeepSort: Frame N (...) processed in 45 ms
     ds_m = re.findall(r"processed in\s+([\d.]+)\s*ms", output, re.I)
     if ds_m:
         vals = [float(x) for x in ds_m]
@@ -83,7 +79,6 @@ def extract_metrics(output: str, wall_s: float) -> dict:
         info["metric"] = f"{avg_ms:.1f} ms/frame, {1000.0/avg_ms:.1f} FPS"
         return info
 
-    # Generic fallback patterns
     fps_m = re.findall(r"(?:FPS|frame rate)\s*[:=]\s*([\d.]+)", output, re.I)
     ms_m = re.findall(
         r"(?:average|avg|infer(?:ence)?|model|execute|execution|single|mean)\s*(?:infer(?:ence)?\s*)?time\s*[:=]\s*([\d.]+)\s*(ms|us|s)",
@@ -139,6 +134,7 @@ def total_om_size_mb(sdir: str, m: dict) -> float:
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", default="svp_nnn", choices=("svp_nnn", "nnn"), help="NPU engine: svp_nnn (DPICO) or nnn (DLite)")
     parser.add_argument("--models", default="all", help="Comma-separated model IDs or 'all'")
     parser.add_argument("--timeout", type=int, default=180, help="Per-model timeout in seconds")
     parser.add_argument("--report", default="", help="Write Markdown report to this path")
@@ -146,7 +142,8 @@ def main():
     args = parser.parse_args()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    manifest = json.load(open(os.path.join(script_dir, "models_manifest.json"), encoding="utf-8"))
+    manifest_name = "models_manifest.json" if args.engine == "svp_nnn" else "models_manifest_nnn.json"
+    manifest = json.load(open(os.path.join(script_dir, manifest_name), encoding="utf-8"))
     models = manifest["models"]
     by_id = {m["id"]: m for m in models}
 
@@ -157,7 +154,8 @@ def main():
 
     mmz_start = read_mmz_remain_kb()
     gfbg0, hdmi0 = check_desktop_alive()
-    print(f"[INIT] Models: {len(selected)} | MMZ remain: {mmz_start/1024:.1f} MiB | GFBG0={gfbg0} HDMI0={hdmi0}")
+    eng_label = "SVP_NNN (DPICO)" if args.engine == "svp_nnn" else "NNN (DLite)"
+    print(f"[INIT] Engine: {eng_label} | Models: {len(selected)} | MMZ remain: {mmz_start/1024:.1f} MiB | GFBG0={gfbg0} HDMI0={hdmi0}")
 
     results = []
     passed = 0
@@ -167,7 +165,6 @@ def main():
         cwd = os.path.join(sdir, m["run"]["cwd"])
         cmd = m["run"]["cmd"]
 
-        # Clean previous result files so we verify fresh output
         for sub in ("out/result", "result"):
             rp = os.path.join(sdir, sub)
             if os.path.isdir(rp):
@@ -211,10 +208,9 @@ def main():
         metrics = extract_metrics(out, wall_s)
 
         fatal_hits = []
-        # MiniCPM intentionally probes decode.om (which exceeds Hi3403 libsvp_acl.so's 32-IO limit)
-        # before falling back cleanly to prefill_decode.om autoregressive decoding.
         minicpm_fallback_ok = (
-            m["id"] == "minicpm"
+            args.engine == "svp_nnn"
+            and m["id"] == "minicpm"
             and rc == 0
             and "Avg TTFT:" in out
             and "TPS:" in out
@@ -222,7 +218,6 @@ def main():
         )
         scan_lines = out.splitlines()
         if minicpm_fallback_ok:
-            # Only inspect lines AFTER the expected decode.om probe fallback completes
             for li, line in enumerate(scan_lines):
                 if "decode stage disabled" in line:
                     scan_lines = scan_lines[li + 1:]
@@ -260,7 +255,7 @@ def main():
 
         art_str = f"{len(artifacts)} files" if artifacts else "stdout"
         print(
-            f"[{idx:02d}/{len(selected):02d}] {status:4s} {m['id']:20s} | {om_mb:5.1f}MB | "
+            f"[{args.engine.upper()} {idx:02d}/{len(selected):02d}] {status:4s} {m['id']:20s} | {om_mb:5.1f}MB | "
             f"{metrics['metric']:26s} | art={art_str:10s} | MMZ={rec['mmz_remain_mib']:6.1f}MiB | "
             f"VO={'OK' if rec['desktop_ok'] else 'BAD'}"
         )
@@ -271,7 +266,7 @@ def main():
 
     mmz_end = read_mmz_remain_kb()
     print(
-        f"\n[DONE] {passed}/{len(selected)} PASSED | "
+        f"\n[DONE] [{eng_label}] {passed}/{len(selected)} PASSED | "
         f"MMZ start={mmz_start/1024:.1f} MiB -> end={mmz_end/1024:.1f} MiB (delta={(mmz_end-mmz_start)/1024:+.1f} MiB)"
     )
 
@@ -280,6 +275,7 @@ def main():
             json.dump(
                 {
                     "timestamp": datetime.datetime.now().isoformat(),
+                    "engine": args.engine,
                     "passed": passed,
                     "total": len(selected),
                     "mmz_start_mib": round(mmz_start / 1024.0, 1),
@@ -292,15 +288,21 @@ def main():
             )
 
     if args.report:
+        title = (
+            "# Hi3403 SVP_NNN ModelZoo Live Verification Report"
+            if args.engine == "svp_nnn"
+            else "# Hi3403 DLite (NNN) ModelZoo Live Verification Report"
+        )
         lines = [
-            "# Hi3403 SVP_NNN ModelZoo Live Verification Report",
+            title,
             "",
-            f"- **Board**: Orange Pi Ai Fly (Hi3403V100 / SS928V100, 8 GB RAM, Ubuntu 22.04.5, kernel `6.6.86-hi3403`)",
-            f"- **Desktop Mode**: Decoupled (`aifly-desktop-vo.service` + `lightdm` + `Xorg :0` @ 1920x1080 HDMI0 + GFBG0 live throughout all tests)",
+            "- **Board**: Orange Pi Ai Fly (Hi3403V100 / SS928V100, 8 GB RAM, Ubuntu 22.04.5, kernel `6.6.86-hi3403`)",
+            f"- **NPU Engine**: `{eng_label}`",
+            "- **Desktop Mode**: Decoupled (`aifly-desktop-vo.service` + `lightdm` + `Xorg :0` @ 1920x1080 HDMI0 + GFBG0 live throughout all tests)",
             f"- **Verified**: **{passed} / {len(selected)}** models passed live NPU inference concurrently with 1080p desktop",
-            f"- **MMZ Free Memory**: `{mmz_start/1024:.1f} MiB` before suite -> `{mmz_end/1024:.1f} MiB` after suite (delta `{(mmz_end-mmz_start)/1024:+.1f} MiB`, zero MMZ leak)",
+            f"- **MMZ Free Memory**: `{mmz_start/1024:.1f} MiB` before suite -> `{mmz_end/1024:.1f} MiB` after suite (delta `{(mmz_end-mmz_start)/1024:+.1f} MiB`)",
             "",
-            "| # | Model | Category | License | OM Size | Status | Inference Metric / Wall | Output | Desktop & MMZ |",
+            "| # | Model | Category | License | OM Size | Status | Inference Metric (Wall) | Output | Desktop & MMZ |",
             "|---|-------|----------|---------|---------|--------|-------------------------|--------|---------------|",
         ]
         for i, r in enumerate(results, 1):

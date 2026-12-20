@@ -59,17 +59,20 @@ aifly-desktop-vo/
 │   ├── aifly-desktop-vo.service     # systemd 守护单元
 │   └── aifly-desktop.default        # /etc/default/aifly-desktop 配置模板
 └── examples/
-    └── modelzoo/                    # HiSpark ModelZoo 全部 48 个 Hi3403 SVP_NNN 并发推理示例
+    └── modelzoo/                    # HiSpark ModelZoo 双核全量并发推理示例（48 DPICO + 43 DLite）
         ├── README.md
-        ├── TEST_REPORT.md           # 48/48 实板 1080p 桌面并发实测报告
-        ├── CMakeLists.txt           # 统一构建 48 个模型（49 个二进制）
-        ├── models_manifest.json     # 48 个模型的 SVP_NNN 下载清单与运行配置
-        ├── download_models.sh       # 自动下载并校验全部 55 个 PICO .om 模型
-        ├── build.sh                 # 板端原生 CMake 编译（支持全量或单目标）
-        ├── run_examples.sh          # 开着桌面直接运行单个或全部示例
-        ├── test_all_models.py       # 自动化并发验证脚本（检测推理、桌面 VO 与 MMZ 泄漏）
+        ├── TEST_REPORT.md           # DPICO (SVP_NNN) 48/48 实板 1080p 桌面并发实测报告
+        ├── TEST_REPORT_NNN.md       # DLite (NNN) 43/43 + 双核并行实板 1080p 桌面并发实测报告
+        ├── CMakeLists.txt           # 双引擎统一构建（48 SVP_NNN + 43 NNN = 93 目标）
+        ├── models_manifest.json     # 48 个 DPICO (SVP_NNN, PICO) 模型清单
+        ├── models_manifest_nnn.json # 43 个 DLite (NNN, IMOD) 模型清单
+        ├── download_models.sh       # 自动下载并校验 PICO / IMOD .om 模型
+        ├── build.sh                 # 板端原生 CMake 编译（--engine auto|svp_nnn|nnn|all）
+        ├── run_examples.sh          # 开着桌面直接运行单个或全部双核示例
+        ├── test_all_models.py       # 自动化并发验证脚本（检测推理、桌面 VO 与 MMZ 零泄漏）
+        ├── dlite_compat/            # 开源 Linux 6.6.86 DLite 内核/用户态 ABI 兼容层（零闭源二进制）
         ├── datasets/testdata/       # 18 个内置测试样例素材
-        ├── third_party/             # 官方 Apache-2.0 svp_acl 头文件与 pillow-resize
+        ├── third_party/             # 官方 Apache-2.0 svp_acl / acl.h 头文件与 pillow-resize
         └── samples/                 # 31 built-in + 16 samples_GPL + 1 contribute/ACT
 ```
 
@@ -147,22 +150,24 @@ sudo aifly-desktop-switch toggle
 | `sample_svp_npu_main g` (YOLOv8 INT8) | `aifly-npu-run` | `EXIT=0` | `9.868 ms avg` / `101.3 infer/s` / `1.763 TOPS` | 全程正常 |
 | `sample_svp_npu_main 3` (LSTM) | `aifly-npu-run` | `EXIT=0` | 正常完成 | 全程正常 |
 | `npu_pure_test` (`yolov8.om` / `resnet50.om`) | 直接运行（无 `LD_PRELOAD`） | `EXIT=0` | 连续多轮稳定 | 全程正常 |
-| **ModelZoo 全部 48 个 Hi3403 `SVP_NNN` 模型** | 直接运行（无 `LD_PRELOAD`） | **48/48 `PASS`**（见 [TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md)） | SqueezeNet `0.67 ms` · ResNet50 `3.15 ms` · YOLOv8s `23.5 ms` · ACT `37.0 ms` · FastSpeech2 `53.2 ms` · MiniCPM `TTFT 520 ms / 5.4 tok/s` | 全程正常，MMZ 零泄漏（`3788.1 -> 3788.1 MiB`） |
+| **ModelZoo 全部 48 个 Hi3403 DPICO (`SVP_NNN`) 模型** | 直接运行（无 `LD_PRELOAD`） | **48/48 `PASS`**（见 [TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md)） | SqueezeNet `0.67 ms` · ResNet50 `3.15 ms` · YOLOv8s `23.5 ms` · ACT `37.0 ms` · FastSpeech2 `53.2 ms` · MiniCPM `TTFT 520 ms / 5.4 tok/s` | 全程正常，MMZ 零泄漏（`3788.1 -> 3788.1 MiB`） |
+| **ModelZoo 全部 43 个 Hi3403 DLite (`NNN`) 模型** | 直接运行（6.6 兼容层，无 `LD_PRELOAD`） | **43/43 `PASS`**（见 [TEST_REPORT_NNN.md](examples/modelzoo/TEST_REPORT_NNN.md)） | SqueezeNet `1.76 ms` · ResNet50 `8.27 ms` · SE-ResNet50 `16.6 ms` · YOLOv8s `39.0 ms` · FastSpeech2 `73.3 ms` · Depth-Anything-v2 `275.8 ms` | 全程正常，MMZ 零泄漏（`3783.3 -> 3783.3 MiB`） |
+| **双核并发：`YOLOv8s` DPICO + DLite 同时运行** | 双进程并行（无 `LD_PRELOAD`） | **双核 `EXIT=0`** | DPICO `23.58 ms (42.41 FPS)` + DLite `39.10 ms (25.58 FPS)` = **合计 `68.0 FPS`** | 全程正常，MMZ `0 KB` 泄漏 |
 
 ---
 
-## ModelZoo 全量并发推理示例（48 个 Hi3403 `SVP_NNN` 模型）
+## ModelZoo 双核全量并发推理示例（48 DPICO `SVP_NNN` + 43 DLite `NNN`）
 
-项目已完整集成 HiSpark ModelZoo 全部 **48 个支持 Hi3403 / SS928V100 `SVP_NNN` 的官方模型**（含分类、YOLO 全系列检测/分割/姿态/OBB/World、OCR、深度估计、超分、人脸/特征点、TinySam、DeepSort、FastSpeech2、Chinese-CLIP、MiniCPM-V 0.5B 与具身机器人策略 ACT），全部已在 1080p 桌面并发状态下通过实板验证，详细文档见 [examples/modelzoo/README.md](examples/modelzoo/README.md) 与 [examples/modelzoo/TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md)：
+项目已完整集成 HiSpark ModelZoo 全部 **48 个 Hi3403 DPICO (`SVP_NNN`, 5.6 TOPS, `PICO`)** 与 **43 个 Hi3403 DLite (`NNN`, 4.8 TOPS, `IMOD`)** 官方模型，并提供纯开源 Linux `6.6.86-hi3403` DLite 内核/用户态兼容层（[dlite_compat/README.md](examples/modelzoo/dlite_compat/README.md)），双核全部在 1080p 桌面并发状态下实板全量通过验证，详见 [examples/modelzoo/README.md](examples/modelzoo/README.md)、[TEST_REPORT.md](examples/modelzoo/TEST_REPORT.md) 与 [TEST_REPORT_NNN.md](examples/modelzoo/TEST_REPORT_NNN.md)：
 
 ```bash
 sudo apt-get update && sudo apt-get install -y cmake g++ libopencv-dev nlohmann-json3-dev curl python3 python3-numpy
 cd examples/modelzoo
-./download_models.sh --list                  # 查看全部 48 个模型 ID
-./download_models.sh resnet50 yolov8s minicpm # 按需下载（或 ./download_models.sh all）
-./build.sh                                   # 板端原生 CMake 编译全部 48 个模型
-./run_examples.sh resnet50 yolov8s minicpm   # 开着桌面直接并发运行
-python3 test_all_models.py --report TEST_REPORT.md  # 全量 48 模型一键验证
+./download_models.sh --list                       # 查看 DPICO 48 模型（--engine nnn 查看 DLite 43 模型）
+./download_models.sh resnet50 yolov8s minicpm     # 下载 DPICO 模型（--engine nnn 下载 DLite 模型）
+./build.sh                                        # 板端原生 CMake 编译（自动检测并编双核）
+./run_examples.sh resnet50 yolov8s minicpm        # 运行 DPICO 模型（--engine nnn 运行 DLite 模型）
+python3 test_all_models.py --engine nnn --report TEST_REPORT_NNN.md  # DLite 全量 43 模型一键验证
 ```
 
 ---

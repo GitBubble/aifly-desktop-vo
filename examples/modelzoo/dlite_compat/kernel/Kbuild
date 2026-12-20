@@ -1,0 +1,13 @@
+obj-m += ot_npu_66_compat.o
+
+obj-m += ot_npu_device.o
+ot_npu_device-y := ot_npu_device_wrap.o ot_npu_device_payload.o
+
+obj-m += ot_npu_aicpu.o
+ot_npu_aicpu-y := ot_npu_aicpu_wrap.o ot_npu_aicpu_payload.o
+
+obj-m += ot_npu_dfx.o
+ot_npu_dfx-y := ot_npu_dfx_wrap.o ot_npu_dfx_payload.o
+
+obj-m += ot_npu_tsfw.o
+ot_npu_tsfw-y := ot_npu_tsfw_wrap.o ot_npu_tsfw_payload.o

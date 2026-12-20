@@ -1,26 +1,33 @@
-# HiSpark ModelZoo 全量支持模型并发推理示例（48 Models, Hi3403 `SVP_NNN`）
+# HiSpark ModelZoo 双核全量并发推理示例（48 DPICO `SVP_NNN` + 43 DLite `NNN`）
 
-本目录集成 [HiSpark/modelzoo](https://gitcode.com/HiSpark/modelzoo) 中**全部 48 个支持 Hi3403 / SS928V100（`SVP_NNN` 引擎）的官方模型样例**，涵盖分类、目标检测、语义/实例分割、OCR、姿态估计、深度估计、超分辨率、人脸/图像识别、特征点、人群计数、多目标跟踪、语音合成（TTS）、图文多模态（Chinese-CLIP / MiniCPM-V 0.5B）与具身机器人策略（ACT）。
+本目录集成 [HiSpark/modelzoo](https://gitcode.com/HiSpark/modelzoo) 中**全部支持 Hi3403 / SS928V100 双 NPU 核心的官方模型样例**，涵盖分类、目标检测、语义/实例分割、OCR、姿态估计、深度估计、超分辨率、人脸/图像识别、特征点、人群计数、多目标跟踪、语音合成（TTS）、图文多模态（Chinese-CLIP / MiniCPM-V 0.5B）与具身机器人策略（ACT）：
 
-全部 48 个样例底层均直接调用 `svp_acl_init()`（不调用 `SDK_init()`，也不链接 `libot_vo.so`），在 **`aifly-desktop-vo` 桌面/NPU 剥离模式**下**无需关闭桌面、无需重启、无需 `LD_PRELOAD` / `aifly-npu-run`**，即可与 1080p XFCE 桌面直接并发运行。
+| NPU 引擎 / 核 | 算力 | `.om` 魔数 | 运行时库 | 已验证模型数 | 实测报告 |
+|---|---:|---|---|---:|---|
+| **DPICO (`SVP_NNN`)** | `5.6 TOPS` | `PICO` | `/usr/lib/svp_npu/libsvp_acl.so` | **48 / 48 PASS** | [TEST_REPORT.md](TEST_REPORT.md) |
+| **DLite (`NNN`)** | `4.8 TOPS` | `IMOD` | `libascendcl.so` + [dlite_compat](dlite_compat/README.md) | **43 / 43 PASS** | [TEST_REPORT_NNN.md](TEST_REPORT_NNN.md) |
 
-> **说明**：上游门户共 63 个模型，其中 14 个仅面向 `Hi3516CV610`、1 个（`CodeFormer`）未发布预编译 `.om`，其余 **48 个支持 Hi3403 `SVP_NNN` 的模型已 100% 集成并在实板 1080p 桌面并发状态下全量通过验证**。完整 48 模型实测数据表见 [TEST_REPORT.md](TEST_REPORT.md)。
+全部样例底层均不调用 `SDK_init()`、不链接 `libot_vo.so`，在 **`aifly-desktop-vo` 桌面/NPU 剥离模式**下**无需关闭桌面、无需重启、无需 `LD_PRELOAD` 与 `LD_LIBRARY_PATH`**，即可与 1080p XFCE 桌面并发运行，且 **DPICO (`SVP_NNN`) 与 DLite (`NNN`) 可同时并行推理**（实测双核同时跑 `YOLOv8s` 达 `42.41 + 25.58 = 68.0 FPS`，MMZ `0 KB` 泄漏）。
+
+> **说明**：上游门户共 63 个模型，其中 14 个仅面向 `Hi3516CV610`、1 个（`CodeFormer`）未发布预编译 `.om`；剩余 48 个模型全部支持 DPICO (`SVP_NNN`)，其中 43 个发布了 DLite (`NNN`, `IMOD`) 预编译 `.om`（仅 `resnet18`、`lrstereo-b`、`minicpm`、`act`、`yolov8l` 为 DPICO 专属）。
 
 ---
 
-## 针对 Orange Pi Ai Fly 社区 6.6.86 SDK 的关键适配
+## 针对 Orange Pi Ai Fly 社区 Linux `6.6.86-hi3403` 的关键适配
 
-1. **统一 CMake 构建系统（[CMakeLists.txt](CMakeLists.txt)）**：
-   - 将上游分散的 48 个子工程（31 个 Apache-2.0 `built-in` + 16 个 GPL-3.0 `samples_GPL` + 1 个 `contribute/ACT/SVP_NNN`）整合为单一顶层 CMake 工程，支持一键全量编（`./build.sh`）或按目标单编（`./build.sh mz_yolov8s`）。
-   - 自动链接社区 6.6.86 用户态下沉库集合：`svp_acl protobuf-c ss_mpi ss_voice_engine ss_upvqe ss_dnvqe ot_sys ot_base ot_osal ot_irq securec`（`-Wl,--allow-shlib-undefined -Wl,-rpath,/usr/lib/svp_npu`），并直接使用 Ubuntu 系统 OpenCV 4.5 + `nlohmann/json`。
-   - 内置官方 Apache-2.0 `third_party/svp_npu/include/`（含 `acl -> .` 软链适配 `ACT`）与 `third_party/pillow-resize/`，克隆即编。
-2. **清单驱动的自动化模型下载与 `PICO` 头校验（[models_manifest.json](models_manifest.json) / [download_models.sh](download_models.sh)）**：
-   - 预转换 `SVP_NNN`（`.om`）权重与辅助文件来自 [HiSilicon Developer Portal Mirror](https://gitbubble.github.io/hisilicon-developer-portal-mirror/)（HuggingFace `shadow-cann/*`，默认走 `hf-mirror.com`，可通过 `HF_MIRROR=https://huggingface.co` 切换）。
-   - 自动校验全部 55 个 `.om` 文件的 4 字节 `PICO` 魔数，自动解压 `TinySam`（zip 封装的 `.om`）和 `YOLOv8s-World`（`text_feature.zip`），并修正了上游 `ResNet101` 仓库中 `SVP_NNN`/`NNN` 文件名互换的问题。
-3. **关键实板问题修复**：
-   - **MiniCPM-V 0.5B**：突破 `libsvp_acl.so` `(0, 32]` IO 限制（自动复用 `prefill_decode.om` 完成 200-token 完整中文自回归续写）、修复 `TimestampInner()` `float` 精度溢出、修复公共库 `svp_acl_infer_mdl.cpp` 模型加载失败路径中的 `modelBuf` 重复释放。
-   - **YOLOv10s**：兼容 Hi3403 `SVP_NNN` 双输出张量（`[1,84,8400]` + `[1,300,6]`）解码。
-   - **测试数据开箱即用**：保留 18 个必要测试样本（`datasets/testdata/`），补齐 `VDSR`（`X4/LR` + `X4/GT`）、`Vit-B-16`、`TinySam`、`DeepSort` 的默认测试路径。
+1. **双引擎统一 CMake 构建系统（[CMakeLists.txt](CMakeLists.txt)）**：
+   - 支持 `-DAIFLY_ENGINE=AUTO|SVP_NNN|NNN|ALL`（`AUTO` 在检测到 `libascendcl.so` 时自动同时构建双核目标，否则保持纯 `SVP_NNN` 100% 向后兼容）。
+   - **DPICO (`SVP_NNN`)**：输出 `<sample>/out/main`，自动链接社区 6.6.86 用户态下沉库集合，内置官方 Apache-2.0 `third_party/svp_npu/include/`。
+   - **DLite (`NNN`)**：输出 `<sample>/out/main_nnn`（权重独立存放于 `model_nnn/`，与 `model/` 零冲突），内置 ABI 校验过的 Apache-2.0 `third_party/nnn/include/acl.h`，自动编译并前置链接 `libaifly_dlite_mmz_compat.so`（配合 `-Wl,--disable-new-dtags` 写入 `DT_RPATH`，运行期**零 `LD_PRELOAD`、零 `LD_LIBRARY_PATH`**）。
+2. **开源 Linux `6.6.86-hi3403` DLite 兼容层（[dlite_compat/](dlite_compat/README.md)）**：
+   - 仅含 100% 开源兼容桥接代码与构建脚本（不含任何闭源 `.ko`/`.so`），完整桥接 `4.19.90 → 6.6.86-hi3403` 的全部 11 项 ABI 差异：包含 `osal_dev_t`、`ot_sys` 导出表、`SP_EL0` 偏移、`phys_to_virt`、`__ksymtab`、原厂 6.6 `ot_osal.ko` `cmpi_mmz_free` >4 GB 地址 32 位截断泄漏修复（64 位 `compat_cmpi_mmz_free`）、`compat_svm_smmu_power_on` 热重载自愈、`/dev/mmz_userdev` ioctl 重映射（`0xC0786D14/15/16 → 0xC0786D0F/10/11`）以及 AICPU `/usr/lib64/aicpu_kernels/` 零入侵重定向。
+3. **双引擎清单驱动下载与魔数校验（[models_manifest.json](models_manifest.json) / [models_manifest_nnn.json](models_manifest_nnn.json)）**：
+   - 预转换 `.om` 来自 [HiSilicon Developer Portal Mirror](https://gitbubble.github.io/hisilicon-developer-portal-mirror/)（HuggingFace `shadow-cann/*`，默认 `hf-mirror.com`，支持 `HF_MIRROR=https://huggingface.co`）。
+   - 自动校验 `SVP_NNN` 全部 55 个 `PICO` 文件与 `NNN` 全部 47 个 `IMOD` 文件的 4 字节魔数，并修正了上游 `ResNet101` 的 `SVP_NNN`/`NNN` 文件名互换。
+4. **关键实板问题修复**：
+   - **PaddleOCRv4-det**：修复上游 `ocr_det_process.cpp` 中 `std::copy_n(float*, width * dataSize, float*)` 的 4 倍缓冲区越界写 Bug（导致 DLite `aclrtFree` 阶段 `SIGSEGV`）。
+   - **MiniCPM-V 0.5B**：突破 `libsvp_acl.so` `(0, 32]` IO 限制、修复 `TimestampInner()` 浮点溢出与 `modelBuf` 重复释放。
+   - **YOLOv10s**：兼容 Hi3403 `SVP_NNN` 双输出张量与 `NNN` 单输出张量解码。
 
 ---
 
@@ -31,55 +38,70 @@ sudo apt-get update
 sudo apt-get install -y cmake g++ libopencv-dev nlohmann-json3-dev curl python3 python3-numpy
 ```
 
----
-
-## 快速上手：下载、编译、运行与全量验证
+如需启用 **DLite (`NNN`)** 核，请先按 [dlite_compat/README.md](dlite_compat/README.md) 从用户自备 Hi3403/SS928 BSP 构建并加载 6.6.86 兼容内核模块：
 
 ```bash
-cd examples/modelzoo
-
-# 1. 查看全部 48 个模型 ID
-./download_models.sh --list
-
-# 2. 下载指定模型，或一键下载全部 48 个模型（总计约 2.3 GB，自动校验 55 个 PICO .om）
-./download_models.sh resnet50 yolov8s fastspeech2 minicpm
-# ./download_models.sh all
-
-# 3. 板端原生编译（支持全量或按 CMake target 单编，如 ./build.sh mz_resnet50）
-./build.sh
-
-# 4. 开着 1080p 桌面直接并发运行（无需 media-test 或 aifly-npu-run）
-./run_examples.sh resnet50 yolov8s fastspeech2 minicpm
-# ./run_examples.sh all
-
-# 5. 全量自动化实测（逐模型检测推理输出、桌面 GFBG0/HDMI0 存活、MMZ 泄漏并生成报告）
-python3 test_all_models.py --report TEST_REPORT.md
+cd dlite_compat
+./build_dlite_compat.sh
+sudo ./load_dlite.sh
+cd ..
 ```
 
 ---
 
-## 全部 48 个支持模型概览（实板桌面并发验证 48/48 PASS）
+## 快速上手：下载、编译、运行与双引擎全量验证
 
-测试环境：Orange Pi Ai Fly 8GB（Hi3403V100, Ubuntu 22.04.5, Kernel `6.6.86-hi3403`），`aifly-desktop-vo.service` + `lightdm` + `Xorg :0`（`1920x1080 32bpp`）全程常驻，空闲 MMZ 全程稳定在 `3,788.1 MiB`（零泄漏）。详细逐模型耗时、帧率与输出见 [TEST_REPORT.md](TEST_REPORT.md)。
+```bash
+cd examples/modelzoo
 
-| 类别 | 数量 | 模型 ID 列表 | 代表实测指标（NPU 单帧） |
-|---|---:|---|---|
-| **分类（Classification）** | 14 | `densenet121`, `efficientnetv2`, `inceptionv3`, `mobilenetv2`, `resnet18`, `resnet50`, `resnet101`, `seresnet50`, `shufflenetv2`, `squeezenet1_1`, `swin-transformer`, `vgg16`, `vit-b-16`, `chinese-clip` | SqueezeNet `0.67 ms (1488 FPS)` · MobileNetV2 `1.00 ms (1004 FPS)` · ResNet50 `3.15 ms (317 FPS)` · ViT-B/16 `23.8 ms (42 FPS)` |
-| **目标检测（Detection）** | 14 | `pfld_ghostone`, `yolov3`, `yolov4`, `yolov5`, `yolov6s`, `yolov7`, `yolov8s`, `yolov8l`, `yolov8s-obb`, `yolov8s-world`, `yolov9s`, `yolov10s`, `yolo11s`, `yolo26s` | PFLD `0.67 ms (1486 FPS)` · YOLOv5s `12.0 ms (83 FPS)` · YOLO26s `20.8 ms (48 FPS)` · YOLOv8s/11s `23.5 ms (42.5 FPS)` · YOLOv8s-World `24.2 ms (41.3 FPS)` |
-| **分割（Segmentation）** | 4 | `unet`, `tinysam`, `yolov8s-seg`, `yolo11s-seg` | YOLO11s-seg `29.5 ms (33.9 FPS)` · YOLOv8s-seg `46.1 ms (21.7 FPS)` · UNet `103.9 ms (9.6 FPS)` |
-| **OCR** | 3 | `crnn`, `paddleocrv4-det`, `paddleocrv4-rec` | CRNN `7.63 ms (131 FPS)` · PaddleOCRv4-rec `10.3 ms (96.7 FPS)` · PaddleOCRv4-det `60.4 ms (16.5 FPS)` |
-| **深度估计（Depth）** | 2 | `depth-anything-v2`, `lrstereo-b` | LRStereo-B `42.4 ms (23.6 FPS)` · Depth-Anything-v2 `264.9 ms (3.8 FPS)` |
-| **姿态估计（Pose）** | 2 | `hrnet`, `yolo11s-pose` | YOLO11s-pose `26.6 ms (37.6 FPS)` · HRNet `72.2 ms (13.8 FPS)` |
-| **人脸/图像识别（Recognition）** | 2 | `facenet`, `siamese-network` | FaceNet `4.26 ms (235 FPS)` · SiameseNetwork `4.97 ms (201 FPS)` |
-| **语音合成（Audio/TTS）** | 1 | `fastspeech2` | FastSpeech2 `53.2 ms (18.8 FPS)`，输出 22050 Hz PCM WAV |
-| **多模态大模型（VLM）** | 1 | `minicpm` | MiniCPM-V 0.5B **`TTFT ~520 ms`** / **`~5.4 token/s`**（200-token 窗口完整中文续写） |
-| **具身机器人（Robotics）** | 1 | `act` | ACT Policy `37.0 ms (27.0 FPS)`（`SVP1` 二进制协议推理） |
-| **人群计数 / 特征点 / 超分 / 跟踪** | 4 | `crowdcount`, `superpoint`, `vdsr`, `deepsort` | SuperPoint `3.33 ms (300 FPS)` · DeepSort `55.7 ms/f (18 FPS)` · VDSR `66.4 ms (15.1 FPS, PSNR 32.4 dB)` · CrowdCount `215 ms` |
+# 1. 查看模型 ID（默认 svp_nnn，可指定 --engine nnn 或 --engine all）
+./download_models.sh --list
+./download_models.sh --engine nnn --list
+
+# 2. 按需下载或全量下载（自动校验 PICO / IMOD 魔数）
+./download_models.sh resnet50 yolov8s minicpm                 # DPICO (SVP_NNN)
+./download_models.sh --engine nnn resnet50 yolov8s fastspeech2 # DLite (NNN)
+# ./download_models.sh --engine all all
+
+# 3. 板端原生编译（默认 auto：若检测到 libascendcl.so 则同时编双核）
+./build.sh
+# ./build.sh --engine svp_nnn
+# ./build.sh --engine nnn --nnn-lib-dir /opt/orangepi-dlite/eulerpi_lib_npu
+
+# 4. 开着 1080p 桌面直接并发运行（双核均无需 LD_PRELOAD / media-test）
+./run_examples.sh resnet50 yolov8s minicpm
+./run_examples.sh --engine nnn resnet50 yolov8s fastspeech2
+
+# 5. 双核同时并行示例（DPICO 与 DLite 在同一块板卡与 1080p 桌面同时推理）
+(cd samples/samples_GPL/built-in/yolov8s/out && ./main     --model ../model/yolov8s.om     --input ../data/file_list_1.json) &
+(cd samples/samples_GPL/built-in/yolov8s/out && ./main_nnn --model ../model_nnn/yolov8s.om --input ../data/file_list_1.json) &
+wait
+
+# 6. 全量自动化实测（检测推理输出、桌面 GFBG0/HDMI0 存活、MMZ 零泄漏并生成报告）
+python3 test_all_models.py --engine svp_nnn --report TEST_REPORT.md
+python3 test_all_models.py --engine nnn     --report TEST_REPORT_NNN.md
+```
+
+---
+
+## 双核实板对比概览（DPICO 48/48 PASS · DLite 43/43 PASS）
+
+测试环境：Orange Pi Ai Fly 8GB（Hi3403V100, Ubuntu 22.04.5, Kernel `6.6.86-hi3403`），`aifly-desktop-vo.service` + `lightdm` + `Xorg :0`（`1920x1080 32bpp`）全程常驻，双套全量实测 MMZ 均严格 **`+0.0 MiB`（`0 KB`）零泄漏**。完整逐模型数据见 [TEST_REPORT.md](TEST_REPORT.md)（DPICO）与 [TEST_REPORT_NNN.md](TEST_REPORT_NNN.md)（DLite）。
+
+| 类别 | DPICO (`SVP_NNN`, 5.6T) | DLite (`NNN`, 4.8T) | 代表双核同模型单帧耗时对比（DPICO vs DLite） |
+|---|---:|---:|---|
+| **分类（Classification）** | 14/14 | 13/13 | SqueezeNet `0.67` vs `1.76 ms` · MobileNetV2 `1.00` vs `3.73 ms` · ResNet50 `3.15` vs `8.27 ms` · ViT-B/16 `23.8` vs `43.9 ms` · **SE-ResNet50 `18.7s` vs `16.6 ms`（DLite 快 1125×）** |
+| **目标检测（Detection）** | 14/14 | 13/13 | PFLD `0.67` vs `3.39 ms` · YOLOv5s `12.0` vs `28.9 ms` · YOLOv8s `23.5` vs `39.0 ms` · YOLO11s `23.6` vs `44.5 ms` · YOLOv8s-World `24.2` vs `49.8 ms` |
+| **分割（Segmentation）** | 4/4 | 4/4 | YOLO11s-seg `29.5` vs `56.0 ms` · YOLOv8s-seg `46.1` vs `49.3 ms` · TinySam `0.91s` vs `3.19s` · UNet `103.9` vs `479.0 ms` |
+| **OCR** | 3/3 | 3/3 | CRNN `7.63` vs `67.3 ms` · PaddleOCRv4-rec `10.3` vs `24.0 ms`（AICPU） · PaddleOCRv4-det `60.4` vs `291 ms` |
+| **深度 / 姿态 / 识别 / 语音 / 其他** | 13/13 | 10/10 | FaceNet `4.26` vs `6.87 ms` · FastSpeech2 `53.2` vs `73.3 ms`（AICPU） · Depth-Anything-v2 `264.9` vs `275.8 ms` · DeepSort `55.7` vs `158.3 ms/f` |
+| **双核同时并行（`YOLOv8s`）** | `23.58 ms (42.41 FPS)` | `39.10 ms (25.58 FPS)` | **同板并发合计 `68.0 FPS`**，1080p 桌面常驻，`MMZ delta = 0 KB` |
 
 ---
 
 ## 许可证说明
 
-- `samples/built-in/`、`samples/common/`、`samples/contribute/ACT/`、`third_party/svp_npu/`、`third_party/pillow-resize/`：遵循上游 **Apache-2.0** 许可证（保留原始版权与 `LICENSE` 文件）。
-- `samples/samples_GPL/`（UNet 及 YOLO 系列 16 个样例）：遵循上游 **GPL-3.0** 许可证（保留 `samples_GPL/LICENSE`）。
-- `.om` 预编译模型权重不包含在 Git 仓库中，由 `download_models.sh` 按需从外部镜像拉取，其商业授权请遵循原模型作者及 HiSpark 门户说明。
+- `dlite_compat/kernel/`：**GPL-2.0**；`dlite_compat/userspace/`：**MIT**；`third_party/nnn/`：**Apache-2.0**。
+- `samples/built-in/`、`samples/common/`、`samples/contribute/ACT/`、`third_party/svp_npu/`、`third_party/pillow-resize/`：遵循上游 **Apache-2.0** 许可证。
+- `samples/samples_GPL/`（UNet 及 YOLO 系列 16 个样例）：遵循上游 **GPL-3.0** 许可证。
+- `.om` 预编译模型权重与闭源厂商驱动/运行时库均不包含在 Git 仓库中。

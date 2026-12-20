@@ -2,9 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MANIFEST="${SCRIPT_DIR}/models_manifest.json"
 
-exec python3 - "${SCRIPT_DIR}" "${MANIFEST}" "$@" << 'PYEOF'
+exec python3 - "${SCRIPT_DIR}" "$@" << 'PYEOF'
 import json
 import os
 import shutil
@@ -14,38 +13,32 @@ import tempfile
 import zipfile
 
 script_dir = sys.argv[1]
-manifest_path = sys.argv[2]
-args = sys.argv[3:]
+raw_args = sys.argv[2:]
 
-with open(manifest_path, "r", encoding="utf-8") as f:
-    manifest = json.load(f)
+engine = "svp_nnn"
+args = []
+i = 0
+while i < len(raw_args):
+    if raw_args[i] == "--engine" and i + 1 < len(raw_args):
+        engine = raw_args[i + 1].lower()
+        i += 2
+    else:
+        args.append(raw_args[i])
+        i += 1
 
-models = manifest["models"]
-by_id = {m["id"]: m for m in models}
+if engine not in ("svp_nnn", "nnn", "all"):
+    print(f"[ERROR] Invalid --engine '{engine}'. Expected svp_nnn, nnn, or all.", file=sys.stderr)
+    sys.exit(1)
 
 if not args or args[0] in ("-h", "--help"):
     print("Usage:")
-    print("  ./download_models.sh --list                 # List all 48 supported Hi3403 SVP_NNN models")
-    print("  ./download_models.sh all                    # Download all 48 models (~2.2 GB total)")
-    print("  ./download_models.sh <id1> [id2 ...]        # Download selected models (e.g. resnet50 yolov8s minicpm)")
+    print("  ./download_models.sh [--engine svp_nnn|nnn|all] --list")
+    print("  ./download_models.sh [--engine svp_nnn|nnn|all] all")
+    print("  ./download_models.sh [--engine svp_nnn|nnn|all] <id1> [id2 ...]")
+    print("Defaults to --engine svp_nnn (48 DPICO PICO models); use --engine nnn for 43 DLite IMOD models.")
     sys.exit(0)
 
-if args[0] == "--list":
-    print(f"Supported Hi3403 SVP_NNN models ({len(models)}):")
-    for m in models:
-        print(f"  {m['id']:20s} [{m['category']:16s}] ({m['license']:10s}) {m['name']}")
-    sys.exit(0)
-
-if args == ["all"]:
-    selected = models
-else:
-    selected = []
-    for a in args:
-        key = a.lower()
-        if key not in by_id:
-            print(f"[ERROR] Unknown model id: {a}. Run --list to see valid IDs.", file=sys.stderr)
-            sys.exit(1)
-        selected.append(by_id[key])
+engines_to_run = ["svp_nnn", "nnn"] if engine == "all" else [engine]
 
 hf_mirror = os.environ.get("HF_MIRROR", "https://hf-mirror.com").rstrip("/")
 
@@ -56,10 +49,10 @@ def rewrite_url(url: str) -> str:
     return url
 
 
-def check_pico(path: str) -> bool:
+def check_magic(path: str, expected_magic: bytes) -> bool:
     try:
         with open(path, "rb") as f:
-            return f.read(4) == b"PICO"
+            return f.read(4) == expected_magic
     except OSError:
         return False
 
@@ -95,85 +88,125 @@ def extract_zip(zip_path: str, target_dir: str) -> None:
                 shutil.copyfileobj(src, dst)
 
 
-ok_oms = 0
-bad_oms = []
+overall_bad = []
+for eng in engines_to_run:
+    manifest_file = "models_manifest.json" if eng == "svp_nnn" else "models_manifest_nnn.json"
+    expected_magic = b"PICO" if eng == "svp_nnn" else b"IMOD"
+    magic_str = expected_magic.decode("ascii")
+    manifest_path = os.path.join(script_dir, manifest_file)
 
-for idx, m in enumerate(selected, 1):
-    sdir = os.path.join(script_dir, "samples", m["sample_dir"])
-    print(f"[{idx:02d}/{len(selected):02d}] {m['id']} ({m['name']})")
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
 
-    for om in m["om_downloads"]:
-        if om.get("is_zip"):
-            expected = [os.path.join(sdir, p) for p in om.get("expected_files", [])]
-            if expected and all(os.path.exists(p) and check_pico(p) for p in expected):
-                print(f"  [SKIP] Already extracted ({len(expected)} PICO OMs)")
-                ok_oms += len(expected)
-                continue
-            target_dir = os.path.join(sdir, om["path"])
-            with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
-                tmp_zip = tf.name
-            try:
-                print(f"  [GET ] {om['url']} (zip)")
-                download_file(om["url"], tmp_zip)
-                extract_zip(tmp_zip, target_dir)
-            finally:
-                if os.path.exists(tmp_zip):
-                    os.remove(tmp_zip)
-            for p in expected:
-                if check_pico(p):
-                    print(f"  [OK  ] PICO verified: {os.path.relpath(p, sdir)} ({os.path.getsize(p)/1048576:.1f} MB)")
+    models = manifest["models"]
+    by_id = {m["id"]: m for m in models}
+
+    if args[0] == "--list":
+        print(f"Supported Hi3403 {eng.upper()} ({magic_str}) models ({len(models)}):")
+        for m in models:
+            print(f"  {m['id']:20s} [{m['category']:16s}] ({m['license']:10s}) {m['name']}")
+        if len(engines_to_run) > 1:
+            print()
+        continue
+
+    if args == ["all"]:
+        selected = models
+    else:
+        selected = []
+        for a in args:
+            key = a.lower()
+            if key not in by_id:
+                if engine == "all":
+                    print(f"[SKIP] {a} not available on {eng.upper()}")
+                    continue
+                print(f"[ERROR] Unknown {eng.upper()} model id: {a}. Run --engine {eng} --list.", file=sys.stderr)
+                sys.exit(1)
+            selected.append(by_id[key])
+
+    ok_oms = 0
+    bad_oms = []
+
+    for idx, m in enumerate(selected, 1):
+        sdir = os.path.join(script_dir, "samples", m["sample_dir"])
+        print(f"[{eng.upper()} {idx:02d}/{len(selected):02d}] {m['id']} ({m['name']})")
+
+        for om in m["om_downloads"]:
+            if om.get("is_zip"):
+                expected = [os.path.join(sdir, p) for p in om.get("expected_files", [])]
+                if expected and all(os.path.exists(p) and check_magic(p, expected_magic) for p in expected):
+                    print(f"  [SKIP] Already extracted ({len(expected)} {magic_str} OMs)")
+                    ok_oms += len(expected)
+                    continue
+                target_dir = os.path.join(sdir, om["path"])
+                with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
+                    tmp_zip = tf.name
+                try:
+                    print(f"  [GET ] {om['url']} (zip)")
+                    download_file(om["url"], tmp_zip)
+                    extract_zip(tmp_zip, target_dir)
+                finally:
+                    if os.path.exists(tmp_zip):
+                        os.remove(tmp_zip)
+                for p in expected:
+                    if check_magic(p, expected_magic):
+                        print(f"  [OK  ] {magic_str} verified: {os.path.relpath(p, sdir)} ({os.path.getsize(p)/1048576:.1f} MB)")
+                        ok_oms += 1
+                    else:
+                        print(f"  [FAIL] Missing or non-{magic_str}: {p}", file=sys.stderr)
+                        bad_oms.append((eng, m["id"], p))
+            else:
+                dest = os.path.join(sdir, om["path"])
+                if os.path.exists(dest) and os.path.getsize(dest) > 1024 and check_magic(dest, expected_magic):
+                    print(f"  [SKIP] {om['path']} ({os.path.getsize(dest)/1048576:.1f} MB, {magic_str})")
+                    ok_oms += 1
+                    continue
+                print(f"  [GET ] {om['path']} <- {om['url']}")
+                download_file(om["url"], dest)
+                if check_magic(dest, expected_magic):
+                    print(f"  [OK  ] {magic_str} verified: {om['path']} ({os.path.getsize(dest)/1048576:.1f} MB)")
                     ok_oms += 1
                 else:
-                    print(f"  [FAIL] Missing or non-PICO: {p}", file=sys.stderr)
-                    bad_oms.append((m["id"], p))
-        else:
-            dest = os.path.join(sdir, om["path"])
-            if os.path.exists(dest) and os.path.getsize(dest) > 1024 and check_pico(dest):
-                print(f"  [SKIP] {om['path']} ({os.path.getsize(dest)/1048576:.1f} MB, PICO)")
-                ok_oms += 1
-                continue
-            print(f"  [GET ] {om['path']} <- {om['url']}")
-            download_file(om["url"], dest)
-            if check_pico(dest):
-                print(f"  [OK  ] PICO verified: {om['path']} ({os.path.getsize(dest)/1048576:.1f} MB)")
-                ok_oms += 1
+                    with open(dest, "rb") as f:
+                        magic = f.read(8)
+                    print(f"  [WARN] Non-{magic_str} magic {magic!r} for {dest}", file=sys.stderr)
+                    bad_oms.append((eng, m["id"], dest))
+
+        for aux in m.get("aux_downloads", []):
+            if aux.get("is_zip"):
+                expected = os.path.join(sdir, aux["expected_file"])
+                if os.path.exists(expected) and os.path.getsize(expected) > 0:
+                    print(f"  [SKIP] {aux['expected_file']}")
+                    continue
+                target_dir = os.path.join(sdir, aux["path"])
+                with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
+                    tmp_zip = tf.name
+                try:
+                    print(f"  [GET ] {aux['url']} (zip)")
+                    download_file(aux["url"], tmp_zip, aux.get("fallback_url", ""))
+                    extract_zip(tmp_zip, target_dir)
+                finally:
+                    if os.path.exists(tmp_zip):
+                        os.remove(tmp_zip)
+                if not os.path.exists(expected):
+                    raise RuntimeError(f"Expected extracted file missing: {expected}")
+                print(f"  [OK  ] Extracted {aux['expected_file']} ({os.path.getsize(expected)/1024:.1f} KB)")
             else:
-                with open(dest, "rb") as f:
-                    magic = f.read(8)
-                print(f"  [WARN] Non-PICO magic {magic!r} for {dest}", file=sys.stderr)
-                bad_oms.append((m["id"], dest))
+                dest = os.path.join(sdir, aux["path"])
+                if os.path.exists(dest) and os.path.getsize(dest) > 0:
+                    print(f"  [SKIP] {aux['path']}")
+                    continue
+                print(f"  [GET ] {aux['path']}")
+                download_file(aux["url"], dest, aux.get("fallback_url", ""))
+                print(f"  [OK  ] {aux['path']} ({os.path.getsize(dest)/1048576:.2f} MB)")
 
-    for aux in m.get("aux_downloads", []):
-        if aux.get("is_zip"):
-            expected = os.path.join(sdir, aux["expected_file"])
-            if os.path.exists(expected) and os.path.getsize(expected) > 0:
-                print(f"  [SKIP] {aux['expected_file']}")
-                continue
-            target_dir = os.path.join(sdir, aux["path"])
-            with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
-                tmp_zip = tf.name
-            try:
-                print(f"  [GET ] {aux['url']} (zip)")
-                download_file(aux["url"], tmp_zip, aux.get("fallback_url", ""))
-                extract_zip(tmp_zip, target_dir)
-            finally:
-                if os.path.exists(tmp_zip):
-                    os.remove(tmp_zip)
-            if not os.path.exists(expected):
-                raise RuntimeError(f"Expected extracted file missing: {expected}")
-            print(f"  [OK  ] Extracted {aux['expected_file']} ({os.path.getsize(expected)/1024:.1f} KB)")
-        else:
-            dest = os.path.join(sdir, aux["path"])
-            if os.path.exists(dest) and os.path.getsize(dest) > 0:
-                print(f"  [SKIP] {aux['path']}")
-                continue
-            print(f"  [GET ] {aux['path']}")
-            download_file(aux["url"], dest, aux.get("fallback_url", ""))
-            print(f"  [OK  ] {aux['path']} ({os.path.getsize(dest)/1048576:.2f} MB)")
+    print(f"\n[{eng.upper()}] Summary: {ok_oms} {magic_str} OM files ready, {len(bad_oms)} non-{magic_str}/missing.")
+    overall_bad.extend(bad_oms)
 
-print(f"\nSummary: {ok_oms} PICO OM files ready, {len(bad_oms)} non-PICO/missing.")
-if bad_oms:
-    for mid, p in bad_oms:
-        print(f"  BAD: {mid} -> {p}", file=sys.stderr)
+if args[0] == "--list":
+    sys.exit(0)
+
+if overall_bad:
+    for eng, mid, p in overall_bad:
+        print(f"  BAD [{eng.upper()}]: {mid} -> {p}", file=sys.stderr)
     sys.exit(2)
 PYEOF
