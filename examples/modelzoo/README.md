@@ -86,15 +86,15 @@ python3 test_all_models.py --engine nnn     --report TEST_REPORT_NNN.md
 
 ## 双核实板对比概览（DPICO 48/48 PASS · DLite 43/43 PASS）
 
-测试环境：Orange Pi Ai Fly 8GB（Hi3403V100, Ubuntu 22.04.5, Kernel `6.6.86-hi3403`），`aifly-desktop-vo.service` + `lightdm` + `Xorg :0`（`1920x1080 32bpp`）全程常驻，双套全量实测 MMZ 均严格 **`+0.0 MiB`（`0 KB`）零泄漏**。完整逐模型数据见 [TEST_REPORT.md](TEST_REPORT.md)（DPICO）与 [TEST_REPORT_NNN.md](TEST_REPORT_NNN.md)（DLite）。
+测试环境：Orange Pi Ai Fly 8GB（Hi3403V100, Ubuntu 22.04.5, Kernel `6.6.86-hi3403`），DPICO 默认开启 `ENABLE_SVP_ACCELERATE=ON`（cached MMZ + flush），`aifly-desktop-vo.service` + `lightdm` + `Xorg :0`（`1920x1080 32bpp`）全程常驻，双套全量实测 MMZ 均严格 **`+0.0 MiB`（`0 KB`）零泄漏**。同 OM 在 Orange Pi（社区 SDK 6.6 + 兼容层）与 EulerPi-A（商用 SDK 4.19）稳态对标偏差仅 `0.1%–3%`。完整逐模型数据见 [TEST_REPORT.md](TEST_REPORT.md)（DPICO）与 [TEST_REPORT_NNN.md](TEST_REPORT_NNN.md)（DLite）。
 
-| 类别 | DPICO (`SVP_NNN`, 5.6T) | DLite (`NNN`, 4.8T) | 代表双核同模型单帧耗时对比（DPICO vs DLite） |
+| 类别 | DPICO (`SVP_NNN`, 5.6T) | DLite (`NNN`, 4.8T) | 代表双核同模型单帧耗时对比（DPICO vs DLite，`loop=1` 实测） |
 |---|---:|---:|---|
-| **分类（Classification）** | 14/14 | 13/13 | SqueezeNet `0.67` vs `1.76 ms` · MobileNetV2 `1.00` vs `3.73 ms` · ResNet50 `3.15` vs `8.27 ms` · ViT-B/16 `23.8` vs `43.9 ms` · **SE-ResNet50 `18.7s` vs `16.6 ms`（DLite 快 1125×）** |
-| **目标检测（Detection）** | 14/14 | 13/13 | PFLD `0.67` vs `3.39 ms` · YOLOv5s `12.0` vs `28.9 ms` · YOLOv8s `23.5` vs `39.0 ms` · YOLO11s `23.6` vs `44.5 ms` · YOLOv8s-World `24.2` vs `49.8 ms` |
-| **分割（Segmentation）** | 4/4 | 4/4 | YOLO11s-seg `29.5` vs `56.0 ms` · YOLOv8s-seg `46.1` vs `49.3 ms` · TinySam `0.91s` vs `3.19s` · UNet `103.9` vs `479.0 ms` |
-| **OCR** | 3/3 | 3/3 | CRNN `7.63` vs `67.3 ms` · PaddleOCRv4-rec `10.3` vs `24.0 ms`（AICPU） · PaddleOCRv4-det `60.4` vs `291 ms` |
-| **深度 / 姿态 / 识别 / 语音 / 其他** | 13/13 | 10/10 | FaceNet `4.26` vs `6.87 ms` · FastSpeech2 `53.2` vs `73.3 ms`（AICPU） · Depth-Anything-v2 `264.9` vs `275.8 ms` · DeepSort `55.7` vs `158.3 ms/f` |
+| **分类（Classification）** | 14/14 | 13/13 | SqueezeNet `0.63` vs `1.76 ms`（稳态 `0.51` vs `1.26 ms`） · MobileNetV2 `0.96` vs `3.73 ms` · ResNet50 `3.09` vs `8.27 ms` · ViT-B/16 `23.6` vs `43.9 ms` · **SE-ResNet50 `648.7` vs `16.6 ms`**（公版 DPICO OM 含 48 个 AICPU SE 算子，EulerPi 商业 SDK 同为 `631.6` vs `15.7 ms`；DLite 全 NPU 执行） |
+| **目标检测（Detection）** | 14/14 | 13/13 | PFLD `0.63` vs `3.39 ms` · YOLOv5s `12.0` vs `28.9 ms` · YOLOv8s `23.6` vs `39.0 ms` · YOLO11s `23.5` vs `44.5 ms` · YOLOv10s `28.8` vs `118.1 ms` · YOLOv8s-World `24.2` vs `49.8 ms` |
+| **分割（Segmentation）** | 4/4 | 4/4 | YOLO11s-seg `29.4` vs `56.0 ms` · YOLOv8s-seg `46.1` vs `49.3 ms` · TinySam `0.74s` vs `3.19s` · UNet `103.8` vs `479.0 ms` |
+| **OCR** | 3/3 | 3/3 | CRNN `7.59` vs `67.3 ms` · PaddleOCRv4-rec `10.3` vs `24.0 ms`（AICPU） · PaddleOCRv4-det `60.4` vs `291 ms` |
+| **深度 / 姿态 / 识别 / 语音 / 其他** | 13/13 | 10/10 | FaceNet `4.17` vs `6.87 ms` · FastSpeech2 `42.5` vs `73.3 ms`（AICPU） · Depth-Anything-v2 `264.9` vs `275.8 ms` · DeepSort `53.0` vs `158.3 ms/f` |
 | **双核同时并行（`YOLOv8s`）** | `23.58 ms (42.41 FPS)` | `39.10 ms (25.58 FPS)` | **同板并发合计 `68.0 FPS`**，1080p 桌面常驻，`MMZ delta = 0 KB` |
 
 ---

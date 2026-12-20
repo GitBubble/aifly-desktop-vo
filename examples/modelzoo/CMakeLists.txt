@@ -18,6 +18,7 @@ set(NPU_LIB_DIR "/usr/lib" CACHE PATH "System library dir containing MPP/SVP lib
 set(SVP_NPU_LIB_DIR "/usr/lib/svp_npu" CACHE PATH "SVP NPU (DPICO) runtime library dir")
 set(NNN_LIB_DIR "" CACHE PATH "DLite (NNN) runtime library dir containing libascendcl.so")
 set(AIFLY_ENGINE "AUTO" CACHE STRING "Target NPU engine(s): AUTO, SVP_NNN, NNN, or ALL")
+option(ENABLE_SVP_ACCELERATE "Use cached MMZ buffers (svp_acl_rt_malloc_cached + flush) for SVP_NNN (DPICO)" ON)
 
 # Auto-detect DLite (NNN) user-space library directory if not explicitly passed
 if(NOT NNN_LIB_DIR)
@@ -56,7 +57,7 @@ else()
     message(FATAL_ERROR "Invalid AIFLY_ENGINE='${AIFLY_ENGINE}'. Expected AUTO, SVP_NNN, NNN, or ALL.")
 endif()
 
-message(STATUS "AIFLY_ENGINE=${_AIFLY_ENGINE_UP} (BUILD_SVP_NNN=${BUILD_SVP_NNN}, BUILD_NNN=${BUILD_NNN})")
+message(STATUS "AIFLY_ENGINE=${_AIFLY_ENGINE_UP} (BUILD_SVP_NNN=${BUILD_SVP_NNN}, BUILD_NNN=${BUILD_NNN}, ENABLE_SVP_ACCELERATE=${ENABLE_SVP_ACCELERATE})")
 
 # ===========================================================================
 # Engine 1: DPICO (SVP_NNN, 5.6 TOPS, PICO .om, libsvp_acl.so)
@@ -102,7 +103,10 @@ if(BUILD_SVP_NNN)
             ${PILLOW_RESIZE_SRC}
         )
 
-        target_compile_definitions(${LIB_NAME} PUBLIC SVP_ACL_PLATFORM)
+        target_compile_definitions(${LIB_NAME} PUBLIC
+            SVP_ACL_PLATFORM
+            $<$<BOOL:${ENABLE_SVP_ACCELERATE}>:ENABLE_SVP_ACCELERATE>
+        )
         target_compile_options(${LIB_NAME} PRIVATE -O2 -Wall -Wno-sign-compare -Wno-unused-variable -Wno-unused-function)
         target_include_directories(${LIB_NAME} PUBLIC
             ${SVP_NPU_INC_DIR}
