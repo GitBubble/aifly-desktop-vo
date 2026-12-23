@@ -39,7 +39,7 @@ $ python3 examples/modelzoo/test_all_models.py --models all --report TEST_REPORT
 
 ---
 
-## 为什么社区默认镜像一跑 NPU 就黑屏
+## 内核态+用户态混跑
 
 - ✗ **桌面保活独占用户态 MPP**：社区默认 `sample_gfbg` 调用完整 `SDK_init()`，独占 `/dev/ot_proc`、`/dev/ot_irq` 与 `IRQ 74`，第二个 NPU 进程直接报 `vb register module failed`。
 - ✗ **退出路径误复位 VDP 硬件**：社区未改二进制链接 `libot_vo.so`，退出时无条件调用 `vo_lpw_bus_reset(1)` 清空 `gfbg0` 使能位，导致 1080p 桌面瞬间黑屏。
