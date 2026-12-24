@@ -105,5 +105,5 @@ aifly-desktop-vo (systemd, 216 KB RAM)          方式 2: aifly-npu-run <未修�
 </p>
 
 <p align="center">
-  <sub>MIT License · 见 <a href="LICENSE">LICENSE</a>；<code>examples/modelzoo/samples</code> 保留上游 Apache-2.0 / GPL-3.0 声明</sub>
+  <sub><a href="LICENSE">MIT</a> (核心) · <a href="LICENSES/GPL-2.0-only.txt">GPL-2.0-only</a> (<code>dlite_compat/kernel/</code>) · <a href="LICENSE-NOTICE.md">多协议边界说明</a>（含上游 Apache-2.0 / GPL-3.0 / AGPL-3.0 样例）</sub>
 </p>

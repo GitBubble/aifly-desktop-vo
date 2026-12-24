@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Safely load Hi3403V100 DLite (NNN) Linux 6.6.86 compatibility kernel modules
 # in verified dependency order without touching ot_svp_npu or desktop VO.
 

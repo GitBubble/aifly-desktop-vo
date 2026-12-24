@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 obj-m += ot_npu_66_compat.o
 
 obj-m += ot_npu_device.o

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * libaifly_vo_guard.so: Prevents user-space libot_vo.so (invoked by SDK_init /
  * SDK_exit in unmodified Hi3403 MPP/NPU binaries) from issuing VDP hardware

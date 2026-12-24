@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 # install.sh: Build (if needed), install, and integrate aifly-desktop-vo on
 # Orange Pi Ai Fly (Hi3403 / SS928V100).
 #

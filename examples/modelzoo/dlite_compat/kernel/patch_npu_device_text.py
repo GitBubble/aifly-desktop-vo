@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """
 Deterministic ELF64 AArch64 .text patcher for EulerPi 4.19.90 ot_npu_device.ko
 to adapt its 15 SP_EL0 direct struct offsets to Linux 6.6.86-hi3403:

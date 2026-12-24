@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0
+// SPDX-License-Identifier: GPL-2.0-only
 /* Compile-time offset probe for exact Linux 6.6.86-hi3403 struct layouts */
 #include <linux/sched.h>
 #include <linux/mutex.h>

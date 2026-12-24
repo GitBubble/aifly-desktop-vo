@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """
 Live-test Hi3403 DPICO (SVP_NNN) or DLite (NNN) ModelZoo examples sequentially
 on the board while verifying 1080p desktop VO/HDMI/GFBG stability and MMZ memory health.

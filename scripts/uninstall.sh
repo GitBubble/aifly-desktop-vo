@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 # uninstall.sh: Cleanly remove aifly-desktop-vo and restore original Orange Pi
 # Ai Fly boot scripts from backup.
 

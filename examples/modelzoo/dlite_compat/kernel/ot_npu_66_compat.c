@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0
+// SPDX-License-Identifier: GPL-2.0-only
 /*
  * Linux 6.6.86-hi3403 ABI compatibility bridge for Hi3403V100 DLite (NNN)
  * kernel modules (ot_npu_device, ot_npu_aicpu, ot_npu_dfx, ot_npu_tsfw).
@@ -293,5 +293,5 @@ static void __exit ot_npu_66_compat_exit(void)
 
 module_init(ot_npu_66_compat_init);
 module_exit(ot_npu_66_compat_exit);
-MODULE_LICENSE("GPL");
+MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Hi3403V100 Linux 6.6.86 ABI compatibility bridge for DLite NPU drivers");

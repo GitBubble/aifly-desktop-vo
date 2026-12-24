@@ -101,7 +101,7 @@ python3 test_all_models.py --engine nnn     --report TEST_REPORT_NNN.md
 
 ## 许可证说明
 
-- `dlite_compat/kernel/`：**GPL-2.0**；`dlite_compat/userspace/`：**MIT**；`third_party/nnn/`：**Apache-2.0**。
+- `dlite_compat/kernel/`：**GPL-2.0-only**（仅限用户本地自建兼容，禁二次分发含闭源 payload 的重建 `.ko`）；`dlite_compat/userspace/`：**MIT**；`third_party/nnn/`：**Apache-2.0**。
 - `samples/built-in/`、`samples/common/`、`samples/contribute/ACT/`、`third_party/svp_npu/`、`third_party/pillow-resize/`：遵循上游 **Apache-2.0** 许可证。
-- `samples/samples_GPL/`（UNet 及 YOLO 系列 16 个样例）：遵循上游 **GPL-3.0** 许可证。
+- `samples/samples_GPL/`：遵循各自上游 copyleft 许可证（其中 `UNet`、`yolov8*`、`yolo11*`、`yolo26s` 等 16 个样例为 **AGPL-3.0**，`yolov6s`/`yolov7` 为 **GPL-3.0**；详见根目录 [`LICENSE-NOTICE.md`](../../LICENSE-NOTICE.md)）。
 - `.om` 预编译模型权重与闭源厂商驱动/运行时库均不包含在 Git 仓库中。

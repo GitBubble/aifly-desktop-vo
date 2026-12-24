@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * aifly-desktop-vo: Pure-kernel VO + HDMI + GFBG (/dev/fb0) desktop initializer
  * for Orange Pi Ai Fly (HiSilicon Hi3403 / SS928V100).

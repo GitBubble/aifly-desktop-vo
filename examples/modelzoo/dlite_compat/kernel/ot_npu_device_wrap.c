@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0
+// SPDX-License-Identifier: GPL-2.0-only
 /*
  * Native Linux 6.6.86-hi3403 platform_driver, phys_to_virt, and 12-byte
  * __ksymtab re-export wrapper for ot_npu_device.ko.
@@ -156,5 +156,5 @@ static struct platform_driver npu_66_driver = {
 };
 
 module_platform_driver(npu_66_driver);
-MODULE_LICENSE("GPL");
+MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Hi3403V100 DLite NPU device driver (Linux 6.6.86 wrapper)");

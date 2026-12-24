@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * npu_pure_test: Standalone pure-SVP-ACL NPU smoke test with ZERO SDK_init(),
  * ZERO libot_vo.so, and ZERO LD_PRELOAD, demonstrating native coexistence with

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Native Linux 6.6.86-hi3403 build & pre-insmod static audit script for
 # Orange Pi Ai Fly Hi3403V100 DLite (NNN) kernel & userspace compatibility.
 #

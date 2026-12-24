@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 # package.sh: Create distributable source tarball and arm64 bundle tarball
 # with SHA-256 checksums in ./dist/.
 
@@ -19,7 +20,7 @@ STAGE_SRC="$(mktemp -d)"
 trap 'rm -rf "$STAGE_SRC"' EXIT
 mkdir -p "$STAGE_SRC/$PKG_NAME"
 
-cp -a "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$ROOT_DIR/Makefile" \
+cp -a "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$ROOT_DIR/LICENSE-NOTICE.md" "$ROOT_DIR/LICENSES" "$ROOT_DIR/Makefile" \
       "$ROOT_DIR/src" "$ROOT_DIR/scripts" "$ROOT_DIR/systemd" \
       "$STAGE_SRC/$PKG_NAME/"
 

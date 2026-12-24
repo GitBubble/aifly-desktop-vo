@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 CC ?= gcc
 CFLAGS ?= -O2 -Wall -Wextra -std=gnu11
 LDFLAGS ?=
